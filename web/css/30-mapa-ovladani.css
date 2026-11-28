@@ -59,6 +59,7 @@
 .izomapa-slot-tabs { position: fixed; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 88px); left: calc(max(16px, env(safe-area-inset-left, 0px)) + var(--pw, 356px)); transition: left .2s ease; display: flex; flex-direction: column; gap: 6px; }
 .folded .izomapa-slot-tabs { left: 0; }
 .izomapa-slot-tabs:empty { display: none; }
+.dop-vstup { font-size: 1.1rem; min-width: 40px; }   /* vstupní tlačítko doplňku na požádání ("vstup" v assets/doplnky.json) */
 .loading { position: fixed; inset: 0; display: grid; place-items: center; font-family: var(--display); color: var(--muted); z-index: 1; pointer-events: none; }
 .mbar { display: none; }
 

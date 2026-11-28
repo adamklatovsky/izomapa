@@ -1,0 +1,26 @@
+{
+  "nazev": "Rallye Chrastava",
+  "trate": [
+    {
+      "id": "namesti-1",
+      "nazev": "RZ Náměstí",
+      "popis": "Městský okruh kolem náměstí 1. máje v Chrastavě. Dvě kola.",
+      "kola": 2,
+      "okruh": true,
+      "body": [
+        [
+          50.81713,
+          14.96947
+        ],
+        [
+          50.81765,
+          14.96603
+        ],
+        [
+          50.81583,
+          14.96835
+        ]
+      ]
+    }
+  ]
+}

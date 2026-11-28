@@ -196,6 +196,9 @@ def load_and_run_plugins(
             'styles': styles,
             'data': public_data,
         }
+        kdy = str(merged_cfg.get('kdy') or manifest.get('kdy') or 'hned')   # kdy prohlížeč doplněk stáhne: hned | hash:<text> | datum:MM-DD..MM-DD | priblizeni | rucne
+        if kdy != 'hned':
+            entry['kdy'] = kdy
         if lib_ids:
             entry['libs'] = lib_ids
             entry['lib_scripts'] = lib_scripts

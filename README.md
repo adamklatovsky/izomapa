@@ -117,7 +117,7 @@ nestahují).
 | | semafory a železniční přejezdy (`nastroje/semafory.py`, `nastroje/prejezdy.py`) |
 | | skutečná letadla a živé sypače ŘSD (jen na Cloudflare, `"letadla"`, `"pluhy"`) |
 | | vánoční výzdoba: strom, kluziště, stánky, zapnutá podle data (`assets/vanoce.json`, `./vanoce.sh`) |
-| | doplňky: hra Najdeš to?, letiště s provozem malých letadel (`doplnky/`) |
+| | doplňky: hra Najdeš to?, letiště s provozem malých letadel, hra Rallye se závodním autem v ulicích města (`doplnky/`) |
 | | hlášení nepřesností od lidí s administrací (volitelný server, `hlaseni/`) |
 
 **Mosty a lávky** jsou skutečné 3D mostovky: nad silnicí nebo tratí mají podjezdnou výšku a nájezdy na ně vedou
