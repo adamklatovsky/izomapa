@@ -90,7 +90,7 @@
         ctx.save(); ctx.globalAlpha = 1 - 0.45 * view.night;
         for (const r of rozc) {
           const { X, Y, H, u, s } = r;
-          if (api.occluded(s.x, s.y, s.z + 1.3)) continue;
+          if (skryty(s, view.now)) continue;
           const pw = Math.max(1, Math.ceil(u * 0.6)), px = X - Math.ceil(u / 3);
           ctx.fillStyle = '#7a7d82'; ctx.fillRect(px, Y - H, pw, H);
           ctx.fillStyle = '#f4f4f0'; ctx.fillRect(px, Y - H - u, pw, u);
@@ -109,7 +109,9 @@
         }
         ctx.restore();
       }
-      const rozcAt = (X, Y) => rozc.find((r) => Math.hypot(r.X - X, r.Y - r.H * 0.6 - Y) < r.rr && !api.occluded(r.s.x, r.s.y, r.s.z + 1.3))?.s || null;   // schovaný za domem nebo stromem ne
+      // zakrytí domem nebo stromem nezávisí na výřezu, jen na tom, co je načtené: počítá se jednou za 2 s na rozcestník, ne každý snímek
+      const skryty = (s, now) => { if (!(now - s.ot < 2000)) { s.oc = api.occluded(s.x, s.y, s.z + 1.3); s.ot = now; } return s.oc; };
+      const rozcAt = (X, Y) => rozc.find((r) => Math.hypot(r.X - X, r.Y - r.H * 0.6 - Y) < r.rr && !r.s.oc)?.s || null;   // schovaný za domem nebo stromem ne
       const osd = document.getElementById('osd');
       const onMove = (e) => {                              // najetí myší: popisek a ruka (po obsluze mapy, ať přebije kurzor budovy)
         if (e.pointerType === 'touch' || !rozc.length) { hov = null; return; }
