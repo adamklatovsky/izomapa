@@ -1,11 +1,17 @@
 # izomapa
 
-## Srbská verze rozhraní
+## Jazyk rozhraní (čeština / srbská latinka)
 
-Tento fork generuje ovládání mapy, nápovědu, karty budov a hlášky v **srbské latince** (`sr-Latn`).
-Překlady jsou v `web/app.html`, `web/js/` a `build_html.py`; nejde o ruční úpravu vygenerovaného `site/index.html`.
-Názvy míst, adresy, vlastní příběhy a texty doplňků zůstávají v původních datech. Texty města (`titulek`, `h1`,
-`podtitul`, `popis`) v existujícím `mesto.json` přeložte zvlášť; nové město je dostane srbsky.
+Jazyk se vybírá **při sestavení**, ne přepínačem pro návštěvníky. V `mesto.json` nastavte `"jazyk": "sr-Latn"`
+pro srbskou latinku nebo `"jazyk": "cs"` pro češtinu. Bez této volby zůstává čeština, stejně jako v původní šabloně.
+Jiné hodnoty jsou chybou. Překládá se ovládání, nápověda, karty budov, hledání, statistiky a zprávy hlášení.
+Jazyk se propíše i do HTML, manifestu, Open Graph a strukturovaných metadat. Obce v `obce/*.json` jazyk dědí;
+vlastním `jazyk` jej mohou změnit (jejich stránka dostane odpovídající vlastní manifest).
+
+Nové město založte např. `python novy_mesto.py "Chrastava" --jazyk sr-Latn` (Python z `.venv`).
+Volba se uloží do konfigurace a nastaví výchozí `titulek`, `h1`, `podtitul` a `popis`. Bez `--jazyk` jsou česky.
+Texty v **existujícím** `mesto.json` přeložte zvlášť: pouhá změna jazyka je nepřepisuje.
+Názvy míst, adresy, vlastní příběhy, geografická data, interní třídy budov a texty samostatných doplňků zůstávají původní.
 Kredit autora a odkazy na zdroje dat zůstávají zachované. Překlad rozhraní nemění dostupnost geografických dat.
 
 Po aktualizaci obnovte HTML, bez stahování dat nebo nového renderu:
@@ -15,7 +21,14 @@ $env:PYTHONUTF8 = '1'
 .\.venv\Scripts\python.exe .\build_html.py
 ```
 
-Pokud používáte hlášení nepřesností, aktualizujte také server z `hlaseni/`, aby vracel srbské chybové zprávy.
+Hlášení používají stávající chybové kódy serveru; překládá je klient podle jazyka sestavené stránky, takže server
+kvůli jazyku není potřeba znovu nasazovat. Neznámá chyba dostane obecnou zprávu ve vybraném jazyce.
+
+Slovníky jsou v `i18n/cs.json` a `i18n/sr-Latn.json`, načítá je `i18n.py`. Šablona používá explicitní
+`{{i18n:klíč}}`, JavaScript `translateUI('klíč', {parametr: hodnota})`; klient dostane jen vybraný slovník.
+Při úpravě udržujte stejné klíče a parametry v obou jazycích (české `city.adjective` navíc používá gramatický rod).
+HTML texty mohou obsahovat entity a stávající `{{MESTO}}` apod.; lokalizují se **před** vložením dat města.
+Nikdy nenahrazujte texty plošně ve vygenerované stránce ani v datech.
 
 Izometrická pixel-art mapa českého města z otevřených dat, ve stylu SimCity 2000. Celé město s budovami, výškami
 změřenými laserem, lesy, poli, ročními obdobími, nocí, počasím a MHD podle jízdních řádů.

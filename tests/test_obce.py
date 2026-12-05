@@ -18,7 +18,7 @@ class ObceTest(unittest.TestCase):
             main = (d/'site/index.html').read_text(encoding='utf-8')
             self.assertIn('<link rel="canonical" href="https://example.cz/mapa/">', main)
             manifest = json.loads((d/'site/manifest.webmanifest').read_text(encoding='utf-8'))
-            self.assertEqual(manifest['lang'], 'sr-Latn')
+            self.assertEqual(manifest['lang'], 'cs')
             self.assertEqual(manifest['description'], m['popis'])
             (d/'obce').mkdir()
             (d/'obce/lhota.json').write_text(json.dumps({'nazev':'Lhota'}))
@@ -31,8 +31,24 @@ class ObceTest(unittest.TestCase):
             self.assertIn('<meta property="og:image" content="https://example.cz/mapa/obce/jina/og.jpg">', b)
             self.assertNotIn('vlastni.html/obce/', b)
             for page in (main, a, b):
-                self.assertIn('<html lang="sr-Latn">', page)
-                self.assertIn('>Pretraga</label>', page)
-                self.assertIn('>Proleće</button>', page)
+                self.assertIn('<html lang="cs">', page)
+                self.assertIn('>Hledat</label>', page)
+                self.assertIn('>Jaro</button>', page)
+            m['jazyk'] = 'sr-Latn'
+            (d/'mesto.json').write_text(json.dumps(m))
+            (d/'obce/jina.json').write_text(json.dumps({'nazev': 'Jiná', 'jazyk': 'cs'}))
+            build()
+            for slug, lang, label in [('index', 'sr-Latn', 'Pretraga'), ('index_lhota', 'sr-Latn', 'Pretraga'), ('index_jina', 'cs', 'Hledat')]:
+                page = (d/f'site/{slug}.html').read_text(encoding='utf-8')
+                self.assertIn(f'<html lang="{lang}">', page)
+                self.assertIn(f'>{label}</label>', page)
+                manifest_name = 'manifest' if slug == 'index' else slug
+                manifest = json.loads((d/f'site/{manifest_name}.webmanifest').read_text(encoding='utf-8'))
+                self.assertEqual(manifest['lang'], lang)
+                self.assertIn(f'href="{manifest_name}.webmanifest"', page)
+            (d/'obce/jina.json').write_text(json.dumps({'nazev': 'Jiná', 'jazyk': 'unknown'}))
+            r = subprocess.run([sys.executable, str(ROOT/'build_html.py')], cwd=d, env=env, capture_output=True, text=True, encoding='utf-8')
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn('Nepodporovaný jazyk', r.stderr)
 
 if __name__ == '__main__': unittest.main()

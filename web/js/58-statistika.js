@@ -5,7 +5,7 @@
   function st(t, k, n = 1) { if (!STAT || STAT.off || !k) return; const o = STAT.d[t] || (STAT.d[t] = {}); k = String(k).slice(0, 80); o[k] = (o[k] || 0) + n; }
   if (!STAT.off) {
     st('n', isMobile() ? 'mobil' : 'počítač');
-    st('h', new Intl.DateTimeFormat('sr-Latn', { hour: 'numeric', timeZone: 'Europe/Prague' }).format(new Date()));
+    st('h', new Intl.DateTimeFormat(LANG, { hour: 'numeric', timeZone: 'Europe/Prague' }).format(new Date()));
     try { const r = document.referrer && new URL(document.referrer).hostname; if (r && r !== location.hostname) st('r', r.replace(/^www\./, '')); } catch {}
     for (const ev of ['pointerdown', 'keydown', 'wheel']) addEventListener(ev, () => { STAT.act = Date.now(); }, { capture: true, passive: true });
     // kliknutí na tlačítka ovládání (období, počasí, vrstvy, nápověda, sdílení) podle jejich popisu
@@ -43,7 +43,7 @@
     const cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:5';
     $('osd').append(cv);
     // klasická heatmapa: body jako rozmazané skvrny do průhlednosti, pak obarvení podle hustoty (modrá → zelená → žlutá → červená)
-    const VRSTVY = { k: ['Klikovi na mapu', 100], v: ['Pregledana mesta', 500] };
+    const VRSTVY = { k: [translateUI('kliky_do_mapy'), 100], v: [translateUI('kam_se_divaji'), 500] };
     let vrstva = Object.keys(S.sum.k || {}).length ? 'k' : 'v';   // '' = heatmapa vypnutá
     const pal = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 1; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 256, 0);
       [[0.2, '#00f'], [0.45, '#0ff'], [0.6, '#0f0'], [0.8, '#ff0'], [1, '#f00']].forEach(([o, b]) => gr.addColorStop(o, b)); g.fillStyle = gr; g.fillRect(0, 0, 256, 1); return g.getImageData(0, 0, 256, 1).data; })();
@@ -68,31 +68,31 @@
     const E = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const soucet = (o) => Object.values(o || {}).reduce((x, n) => x + n, 0);
     const box = E('section', 'heat-box'), hlava = E('div', 'heat-hlava'), telo = E('div', 'heat-telo');
-    const sbal = E('button', 'heat-sbal', '▾'); sbal.type = 'button'; sbal.ariaLabel = 'Sakrij statistiku';
+    const sbal = E('button', 'heat-sbal', '▾'); sbal.type = 'button'; sbal.ariaLabel = translateUI('sbalit_statistiky');
     sbal.addEventListener('click', () => { telo.hidden = !telo.hidden; sbal.textContent = telo.hidden ? '▸' : '▾'; });
-    hlava.append(E('h2', '', 'Statistika'), sbal);
+    hlava.append(E('h2', '', translateUI('statistiky')), sbal);
     const prepinac = (popis, volby, akt, f) => {
       const r = E('div', 'heat-prep'); r.append(E('span', '', popis));
       for (const [k, t] of volby) { const b = E('button', k === akt ? 'on' : '', t); b.type = 'button'; b.addEventListener('click', () => { r.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); f(k); }); r.append(b); }
       return r;
     };
-    const obdobi = prepinac('Period', [['7', '7 dana'], ['30', '30 dana'], ['0', 'sve']], String(+heatDni), (k) => { location.hash = location.hash.replace(/heat=\d+/, `heat=${k}`); location.reload(); });
-    const heat = prepinac('Toplotna mapa', [['k', `Klikovi (${soucet(S.sum.k)})`], ['v', 'Pogled'], ['', 'Isključi']], vrstva, (k) => { vrstva = k; cv.hidden = !k; if (k) draw(); });
+    const obdobi = prepinac(translateUI('obdobi'), [['7', translateUI('7_dni')], ['30', translateUI('30_dni')], ['0', translateUI('vse')]], String(+heatDni), (k) => { location.hash = location.hash.replace(/heat=\d+/, `heat=${k}`); location.reload(); });
+    const heat = prepinac(translateUI('heatmapa'), [['k', translateUI('kliky_value0', {value0: soucet(S.sum.k)})], ['v', translateUI('pohled')], ['', translateUI('vypnout')]], vrstva, (k) => { vrstva = k; cv.hidden = !k; if (k) draw(); });
     const mob = (S.sum.n || {}).mobil || 0, sec = soucet(S.sum.c), dlazdice = (cislo, popis) => { const d = E('div', 'heat-kpi'); d.append(E('b', '', cislo), E('span', '', popis)); return d; };
     const kpi = E('div', 'heat-kpis');
-    kpi.append(dlazdice(S.navstev, 'poseta'), dlazdice(S.navstev ? `${Math.round(sec / S.navstev / 6) / 10} min`.replace('.', ',') : '–', 'prosečno aktivno vreme'), dlazdice(S.navstev ? `${Math.round(mob / S.navstev * 100)} %` : '–', 'sa telefona'));
+    kpi.append(dlazdice(S.navstev, translateUI('navstev')), dlazdice(S.navstev ? `${Math.round(sec / S.navstev / 6) / 10} min`.replace('.', ',') : '–', translateUI('prumerne_aktivne')), dlazdice(S.navstev ? `${Math.round(mob / S.navstev * 100)} %` : '–', translateUI('z_mobilu')));
     // hodiny jako sloupce 0–23
     const H = S.sum.h || {}, hmax = Math.max(1, ...Object.values(H)), hod = E('div', 'heat-hodiny');
     for (let i = 0; i < 24; i++) { const s = E('i'); s.style.height = `${Math.round((H[i] || 0) / hmax * 100)}%`; s.title = `${i}:00 – ${H[i] || 0}×`; hod.append(s); }
-    const SR = { spring: 'Proleće', summer: 'Leto', autumn: 'Jesen', winter: 'Zima', clear: 'Vedro', rain: 'Kiša', snow: 'Sneg', fog: 'Magla', mTime: 'Doba dana', menu: 'Meni', 'přes 10 min': 'više od 10 min', 'místo': 'mesto', soused: 'susedna mapa', 'zastávka': 'stajalište', budova: 'zgrada', ulice: 'ulica', adresa: 'adresa' };
-    const NAZ = { a: 'Upravljanje', b: 'Zgrade i mesta', s: 'Pretraga', r: 'Izvori poseta', d: 'Trajanje posete' };
-    telo.append(obdobi, heat, kpi, E('h3', '', 'Vreme poseta (sat)'), hod);
+    const LABELS = { spring: translateUI('jaro'), summer: translateUI('leto'), autumn: translateUI('podzim'), winter: translateUI('zima'), clear: translateUI('jasno'), rain: translateUI('dest'), snow: translateUI('snih'), fog: translateUI('mlha'), mTime: translateUI('denni_doba'), menu: translateUI('menu'), ...I18N.search, 'přes 10 min': translateUI('pres_10_min') };
+    const NAZ = { a: translateUI('ovladani'), b: translateUI('budovy_a_mista'), s: translateUI('hledani'), r: translateUI('odkud_prisli'), d: translateUI('delka_navstevy') };
+    telo.append(obdobi, heat, kpi, E('h3', '', translateUI('kdy_chodi_hodina')), hod);
     for (const [t, nz] of Object.entries(NAZ)) {
       const top = Object.entries(S.sum[t] || {}).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1]).slice(0, 12);
       if (!top.length) continue;
       const det = E('details'), ul = E('ul', 'heat-pruhy'), m = top[0][1]; det.open = t === 'a' || t === 'b';
       det.append(E('summary', '', nz));
-      for (const [k, n] of top) { const li = E('li'); li.style.setProperty('--w', `${n / m * 100}%`); li.append(E('span', '', Object.hasOwn(SR, k) ? SR[k] : k), E('b', '', n)); ul.append(li); }
+      for (const [k, n] of top) { const li = E('li'); li.style.setProperty('--w', `${n / m * 100}%`); li.append(E('span', '', (t === 'a' || t === 'd') && Object.hasOwn(LABELS, k) ? LABELS[k] : k), E('b', '', n)); ul.append(li); }
       det.append(ul); telo.append(det);
     }
     if (isMobile()) sbal.click();

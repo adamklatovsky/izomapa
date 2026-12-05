@@ -5,7 +5,7 @@
     if (isMobile()) setMenu(false);
   }
   const placesUl = $('places');
-  const placesAbc = [...myPlaces].sort((a, b) => a.name.localeCompare(b.name, 'sr-Latn'));
+  const placesAbc = [...myPlaces].sort((a, b) => a.name.localeCompare(b.name, LANG));
   var renderPlaces = () => {
     placesUl.replaceChildren();
     for (const p of placesAbc) {
@@ -16,11 +16,11 @@
     }
   };
   renderPlaces();
-  const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/đ/g, 'dj');
+  const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/đ/g, LANG === 'sr-Latn' ? 'dj' : 'đ');
   const index = [];
   for (const n of OV.neighbors || []) {
     if (OBEC && n.obec && n.obec !== OBEC) continue;
-    index.push({ label: n.name, kind: 'soused', k: n.k, n: norm(n.name), go: () => { goTo(n.xy[0], n.xy[1], 1.4); showCard({ title: n.name, text: n.text || 'Susedna izometrijska mapa.', lon: n.lon, lat: n.lat, k: n.k, link: neighborHref(n), linkText: `Otvori mapu: ${n.name} ↗`, target: n.target, rows: [['Susedna mapa', n.name]] }); } });
+    index.push({ label: n.name, kind: 'soused', k: n.k, n: norm(n.name), go: () => { goTo(n.xy[0], n.xy[1], 1.4); showCard({ title: n.name, text: n.text || translateUI('sousedni_izometricka_mapa'), lon: n.lon, lat: n.lat, k: n.k, link: neighborHref(n), linkText: translateUI('prejit_na_mapu_value0_2', {value0: n.name}), target: n.target, rows: [[translateUI('sousedni_mapa'), n.name]] }); } });
   }
   for (const p of OV.places) index.push({ label: p.name, kind: 'místo', k: p.k, n: norm(p.name), go: () => { goTo(p.xy[0], p.xy[1], 1.4); showCard({ title: p.name, text: p.text, lon: p.lon, lat: p.lat, k: p.k, rows: [] }); } });
   for (const s of OV.streets) index.push({ label: s.name, kind: 'ulice', k: s.k, n: norm(s.name), go: () => goTo(s.xy[0], s.xy[1], 0.9) });
@@ -33,7 +33,7 @@
   }).catch(() => { addrLoad = null; }));
   $('q').addEventListener('focus', loadAddr);
   let res = [], cur = -1;
-  const SEARCH_KINDS = { 'místo': 'mesto', soused: 'susedna mapa', 'zastávka': 'stajalište', budova: 'zgrada', ulice: 'ulica', adresa: 'adresa' };
+  const SEARCH_KINDS = I18N.search;
   function renderResults() {
     const ul = $('results'); ul.replaceChildren();
     res.forEach((r, i) => {
@@ -67,7 +67,7 @@
   const zbtn = (id, f) => $(id).addEventListener('click', f);
   zbtn('zin', () => viewer.viewport.zoomBy(1.6));
   zbtn('zout', () => viewer.viewport.zoomBy(1 / 1.6));
-  if (HOME_VIEW && !HOME_ALL) { $('home').title = 'Početni pogled'; $('home').setAttribute('aria-label', 'Početni pogled'); }
+  if (HOME_VIEW && !HOME_ALL) { $('home').title = translateUI('vychozi_pohled'); $('home').setAttribute('aria-label', translateUI('vychozi_pohled')); }
   zbtn('home', () => goHome());
   // Tlačítko Zpět (a gesto zpět na Androidu) zavře otevřené okno místo odchodu z webu: otevření okna přidá záznam do historie
   for (const d of document.querySelectorAll('dialog')) {
@@ -109,23 +109,23 @@
     const toast = (t) => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(share.t); share.t = setTimeout(() => { $('toast').hidden = true; }, 2200); };
     try {
       if (navigator.share && isMobile()) { await navigator.share({ title: document.title, url }); return; }
-      await navigator.clipboard.writeText(url); toast('Link ka ovom pogledu je kopiran');
+      await navigator.clipboard.writeText(url); toast(translateUI('odkaz_na_tento_pohled_je_zkopirovany'));
     } catch (e) {
       if (e && e.name === 'AbortError') return;                  // člověk sdílení zavřel: nic nehlásit
       try {                                                      // vestavěné prohlížeče bez schránky: starý způsob kopírování
         const ta = document.createElement('textarea'); ta.value = url; ta.style.cssText = 'position:fixed;opacity:0'; document.body.append(ta); ta.select();
         const ok = document.execCommand('copy'); ta.remove();
-        toast(ok ? 'Link ka ovom pogledu je kopiran' : url);
+        toast(ok ? translateUI('odkaz_na_tento_pohled_je_zkopirovany') : url);
       } catch { toast(url); }
     }
   }
   zbtn('share', share); zbtn('mShare', share);
-  function setMenu(open) { $('panel').classList.toggle('closed', !open); $('menu').setAttribute('aria-expanded', String(open)); $('menu').textContent = open ? 'Sakrij' : 'Meni'; }
+  function setMenu(open) { $('panel').classList.toggle('closed', !open); $('menu').setAttribute('aria-expanded', String(open)); $('menu').textContent = open ? translateUI('skryt') : translateUI('menu'); }
   $('menu').addEventListener('click', () => setMenu($('panel').classList.contains('closed')));
   // desktop: panel jde zasunout ouškem vpravo od něj, stav si pamatuje prohlížeč
   function setFold(f) {
     document.body.classList.toggle('folded', f);
-    const t = f ? 'Prikaži panel' : 'Sakrij panel';
+    const t = f ? translateUI('vysunout_panel') : translateUI('zasunout_panel');
     $('fold').textContent = f ? '›' : '‹'; $('fold').title = t; $('fold').setAttribute('aria-label', t); $('fold').setAttribute('aria-expanded', String(!f));
     $('panel').inert = f && !isMobile();
     try { localStorage.setItem('izo-fold', f ? '1' : '0'); } catch {}

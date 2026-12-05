@@ -22,15 +22,40 @@ odpoved=()=>({json:async()=>[['Hlavní 1','c0_0',1,2,0],['Nádraží','c0_0',3,4
 assert.deepEqual(index.map(r=>r.label+'/'+r.kind),['Hlavní 1/adresa','Nádraží/zastávka']);
 // Srbská latinka v hledání: đ se na rozdíl od č/ć/š/ž nerozkládá přes NFD.
 const normSrc=js.match(/const norm = [^\n]+;/)?.[0];assert.ok(normSrc);
-const norm=Function(normSrc+' return norm;')();
-for(const [a,b] of [['Đorđa','Djordja'],['Čaršija','Carsija'],['Ćuprija','Cuprija'],['Šarampov','Sarampov']])assert.equal(norm(a),norm(b));
 // Překlad karty nemění jméno, adresu ani třídu ve scéně (kostel stále potřebuje věž).
-const typeSrc=js.match(/const BUILDING_TYPES = \{[\s\S]*?const buildingType = [^\n]+;/)?.[0];assert.ok(typeSrc);
+const typeSrc=js.match(/const BUILDING_TYPES = I18N.building;[\s\S]*?const buildingType = [^\n]+;/)?.[0];assert.ok(typeSrc);
 const cardSrc=js.match(/function showBuilding\(b\) \{[\s\S]*?\n  \}/)?.[0];assert.ok(cardSrc);
-let card;
-const showBuilding=Function('state','placeOf','placeByName','DEV','showCard','setReport',typeSrc+cardSrc+' return showBuilding;')({},()=>null,{},false,(c)=>{card=c;},()=>{});
-const building={cls:'kostel',addr:['Šarampov 1'],lon:19.65,lat:43.39,id:'c0_0:1'};
-showBuilding(building);assert.equal(card.title,'Crkva');assert.equal(building.cls,'kostel');assert.deepEqual(card.rows[0],['Adresa','Šarampov 1']);
-showBuilding({...building,name:'Crkva Svetog Vasilija'});assert.equal(card.title,'Crkva Svetog Vasilija');assert.deepEqual(card.rows[1],['Tip','crkva']);
-showBuilding({...building,cls:'Muzej'});assert.equal(card.title,'Muzej');
+const translateSrc=js.match(/const translateUI = [^\n]+;/)?.[0];assert.ok(translateSrc);
+const reportSrc=js.match(/const reportError = [^\n]+;/)?.[0];assert.ok(reportSrc);
+for(const lang of ['cs','sr-Latn']){
+  const I18N=JSON.parse(fs.readFileSync(`i18n/${lang}.json`,'utf8'));
+  const translateUI=Function('I18N',translateSrc+' return translateUI;')(I18N);
+  const reportError=Function('I18N','translateUI',reportSrc+' return reportError;')(I18N,translateUI);
+  const norm=Function('LANG',normSrc+' return norm;')(lang);
+  for(const [a,b] of [['Čaršija','Carsija'],['Ćuprija','Cuprija'],['Šarampov','Sarampov']])assert.equal(norm(a),norm(b));
+  assert.equal(norm('Đorđa')===norm('Djordja'),lang==='sr-Latn');
+  assert.equal(reportError('short'),I18N.report.short);
+  assert.equal(reportError('salt'),I18N.report.salt);
+  assert.equal(reportError('unknown'),I18N.js.hlaseni_se_nepovedlo_odeslat_zkuste_to_prosim_za_chvili);
+  assert.equal(reportError('__proto__'),reportError('unknown'));
+  const submitSrc=js.match(/\$\('reportForm'\).addEventListener\('submit', async \(e\) => \{[\s\S]*?\n  \}\);/)?.[0];assert.ok(submitSrc);
+  let submit,message,payload;
+  const note={value:'Đorđa nije tačno'},button={disabled:false};
+  const form={addEventListener:(_,f)=>{submit=f;},querySelector:()=>button};
+  Function('$','repTarget','repMsg','fetch','translateUI','reportError',submitSrc)(
+    id=>id==='reportForm'?form:note,{target:'pt:43.39000,19.65000',title:'Den'},msg=>{message=msg;},
+    async(_url,options)=>{payload=JSON.parse(options.body);return{json:async()=>({ok:false,err:'salt',msg:'Wrong server language'})};},translateUI,reportError);
+  await submit({preventDefault(){}});
+  assert.equal(message,I18N.report.salt);assert.equal(button.disabled,false);
+  assert.equal(payload.title,'Den');assert.equal(payload.note,'Đorđa nije tačno');
+  let card;
+  const showBuilding=Function('I18N','translateUI','state','placeOf','placeByName','DEV','showCard','setReport',typeSrc+cardSrc+' return showBuilding;')(I18N,translateUI,{},()=>null,{},false,(c)=>{card=c;},()=>{});
+  const building={cls:'kostel',addr:['Šarampov 1'],text:'Den — Priča',lon:19.65,lat:43.39,id:'c0_0:1'};
+  showBuilding(building);assert.equal(card.title,lang==='cs'?'Kostel':'Crkva');assert.equal(building.cls,'kostel');assert.deepEqual(card.rows[0],['Adresa','Šarampov 1']);assert.equal(card.text,building.text);
+  showBuilding({...building,name:'Crkva Svetog Vasilija'});assert.equal(card.title,'Crkva Svetog Vasilija');assert.deepEqual(card.rows[1],lang==='cs'?['Typ','kostel']:['Tip','crkva']);
+  showBuilding({...building,cls:'Muzej'});assert.equal(card.title,'Muzej');
+  const kinds=I18N.search;
+  assert.equal(kinds['místo'],lang==='cs'?'místo':'mesto');
+  assert.equal(translateUI('dalsi_zastavka_value0',{value0:'{value0} Đorđa'}),lang==='cs'?' · další zastávka {value0} Đorđa':' · sledeće stajalište: {value0} Đorđa');
+}
 console.log('OK: posun pražského data o den, pořadí všech druhů v hledání, načtení adres po chybě sítě');

@@ -1,7 +1,7 @@
   // ---------- karta ----------
   function showCard({ title, text, rows, lon, lat, k, link, linkText, target, anon, odkazy }) {
     $('cardTitle').textContent = title; if (!anon) st('b', title);   // anon: budova bez jména, vybrané místo
-    if (k && !(LAYERS.find((l) => l.key === k) || {}).status?.startsWith('hotovo')) { const t = document.createElement('span'); t.className = 'wip-tag'; t.textContent = 'Radovi u toku'; $('cardTitle').append(' ', t); }
+    if (k && !(LAYERS.find((l) => l.key === k) || {}).status?.startsWith('hotovo')) { const t = document.createElement('span'); t.className = 'wip-tag'; t.textContent = translateUI('rozpracovano'); $('cardTitle').append(' ', t); }
     $('cardText').hidden = !text; $('cardText').textContent = text || '';
     const dl = $('cardDl'); dl.replaceChildren();
     for (const [k, v] of rows) { if (v === undefined || v === null || v === '') continue; const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd); }
@@ -10,16 +10,16 @@
       const btn = document.createElement('a'); btn.href = link; btn.className = 'card-neighbor-btn';
       if (target) btn.target = target;
       if (btn.target === '_blank') btn.rel = 'noopener';
-      btn.textContent = linkText || `Otvori mapu: ${title} ↗`;
+      btn.textContent = linkText || translateUI('prejit_na_mapu_value0_2', {value0: title});
       links.append(btn);
     }
     const geo = Number.isFinite(lon) && Number.isFinite(lat);   // soused nebo místo bez souřadnic: bez odkazů na Mapy.cz a bez hlášení
     if (geo) {
       const a = document.createElement('a'); a.target = '_blank'; a.rel = 'noopener';
       a.href = `https://mapy.cz/zakladni?x=${lon.toFixed(6)}&y=${lat.toFixed(6)}&z=19&source=coor&id=${lon.toFixed(6)}%2C${lat.toFixed(6)}`;
-      a.textContent = 'Prikaži na karti (Mapy.cz)';
+      a.textContent = translateUI('ukazat_ve_skutecnosti_mapy_cz');
       const s = document.createElement('a'); s.target = '_blank'; s.rel = 'noopener';
-      s.href = `https://mapy.cz/letecka?x=${lon.toFixed(6)}&y=${lat.toFixed(6)}&z=19`; s.textContent = 'Snimak iz vazduha';
+      s.href = `https://mapy.cz/letecka?x=${lon.toFixed(6)}&y=${lat.toFixed(6)}&z=19`; s.textContent = translateUI('letecky_snimek');
       links.append(a, s);
     }
     for (const o of odkazy || []) { const a = document.createElement('a'); a.href = o.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = o.text; links.append(a); }
@@ -40,16 +40,16 @@
   }
   $('reportForm').addEventListener('submit', async (e) => {
     e.preventDefault(); if (!repTarget) return;
-    if ($('repNote').value.trim().length < 3) { repMsg('Opišite šta nije tačno (bar nekoliko reči).', 'err'); return; }
+    if ($('repNote').value.trim().length < 3) { repMsg(translateUI('napiste_prosim_co_tu_nesedi_aspon_par_slov'), 'err'); return; }
     $('reportForm').querySelector('button').disabled = true;
-    repMsg('Slanje…', '');
+    repMsg(translateUI('odesilam'), '');
     try {
       const r = await fetch('api/report', { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ ...repTarget, note: $('repNote').value.trim() }) });
       const d = await r.json().catch(() => ({}));
-      if (d.ok) { $('repNote').value = ''; repMsg('Hvala! Prijava je poslata.', 'ok'); }
-      else repMsg(d.msg || 'Prijava nije poslata. Pokušajte ponovo malo kasnije.', 'err');
-    } catch { repMsg('Prijavu trenutno nije moguće poslati (nema veze?). Pokušajte kasnije.', 'err'); }
+      if (d.ok) { $('repNote').value = ''; repMsg(translateUI('diky_hlaseni_je_odeslane'), 'ok'); }
+      else repMsg(reportError(d.err), 'err');
+    } catch { repMsg(translateUI('hlaseni_ted_nejde_odeslat_bez_pripojeni_zkuste_to_prosim_pozdeji'), 'err'); }
     $('reportForm').querySelector('button').disabled = false;
   });
   // speciální místo k budově: špendlík místa leží v obrysu budovy a budova je do 35 m (OSM má jiné názvy, „sv. Jan Křtitel“)
@@ -61,19 +61,7 @@
   }
   const DEV = ['localhost', '127.0.0.1'].includes(location.hostname);
   // Překlad jen pro zobrazení: třídy ve scénách zůstávají stejné kvůli rendereru a starším mapám.
-  const BUILDING_TYPES = {
-    'rodinný dům': 'porodična kuća', 'obytný dům': 'stambena zgrada', 'bytový dům': 'stambena zgrada',
-    'garáž': 'garaža', 'garáže': 'garaže', 'průmyslová budova': 'industrijska zgrada', sklad: 'skladište',
-    'občanská stavba': 'javni objekat', 'škola': 'škola', univerzita: 'univerzitet', obchod: 'prodavnica',
-    'komerční budova': 'poslovna zgrada', kostel: 'crkva', kaple: 'kapela', 'mateřská škola': 'vrtić',
-    'kůlna': 'šupa', stodola: 'ambar', 'technická budova': 'tehnički objekat', 'kanceláře': 'kancelarije',
-    'dvojdům': 'dvojna kuća', 'řadový dům': 'kuća u nizu', bungalov: 'bungalov', hotel: 'hotel',
-    kolej: 'studentski dom', 'zdravotnictví': 'zdravstvena ustanova', 'skleník': 'staklenik', 'přístřešek': 'nadstrešnica',
-    chata: 'vikendica', usedlost: 'seosko imanje', 'hospodářská budova': 'poljoprivredni objekat',
-    'stavba pro dopravu': 'saobraćajni objekat', 'nádraží': 'železnička stanica', toalety: 'toaleti',
-    'veřejná budova': 'javna zgrada', trafostanice: 'trafostanica', 'zahradní chatka': 'baštenska kućica',
-    bunkr: 'bunker', chatka: 'koliba', 'přístřešek pro auta': 'nadstrešnica za automobile', building: 'zgrada',
-  };
+  const BUILDING_TYPES = I18N.building;
   const buildingType = (cls) => Object.hasOwn(BUILDING_TYPES, cls) ? BUILDING_TYPES[cls] : cls;
   function showBuilding(b) {
     state.sel = b;
@@ -84,9 +72,9 @@
     const title = nm || cls[0].toUpperCase() + cls.slice(1);
     // lokální náhled: proklik do dashboardu památek (npm run pamatky); Přemodelovat stavbu rovnou přidá nebo znovu zařadí do fronty
     const adr = (b.addr || [])[0], pu = `http://127.0.0.1:8792/#adresa=${encodeURIComponent(adr || '')}${nm ? `&nazev=${encodeURIComponent(nm)}` : ''}`;
-    const odkazy = DEV && (adr || b.oid) ? [{ text: '🏛 Izmeni model (lokalno)', url: `${pu}${b.oid ? `&oid=${encodeURIComponent(b.oid)}` : ''}&premodelovat=1` }, ...(adr ? [{ text: '🏛 Spomenici (lokalno)', url: pu }] : [])] : [];
+    const odkazy = DEV && (adr || b.oid) ? [{ text: translateUI('premodelovat_lokalne'), url: `${pu}${b.oid ? `&oid=${encodeURIComponent(b.oid)}` : ''}&premodelovat=1` }, ...(adr ? [{ text: translateUI('do_pamatek_lokalne'), url: pu }] : [])] : [];
     showCard({ title, anon: !nm, text: story, lon: b.lon, lat: b.lat, k: b.k, odkazy, rows: [
-      ['Adresa', (b.addr || []).join(', ')], ['Tip', nm ? cls : null],
+      [translateUI('adresa'), (b.addr || []).join(', ')], [translateUI('typ'), nm ? cls : null],
     ] });
     setReport(b.oid ? 'b:' + b.oid : b.id, [title, (b.addr || [])[0]].filter(Boolean).join(', '), b.lon, b.lat);
   }
@@ -101,14 +89,14 @@
       if (d < nd) { nb = n; nd = d; }
     }
     if (nb) {
-      showCard({ title: nb.name, text: nb.text || 'Susedna izometrijska mapa.', lon: nb.lon, lat: nb.lat, k: nb.k, link: neighborHref(nb), linkText: `Otvori mapu: ${nb.name} ↗`, target: nb.target, rows: [['Susedna mapa', nb.name]] });
+      showCard({ title: nb.name, text: nb.text || translateUI('sousedni_izometricka_mapa'), lon: nb.lon, lat: nb.lat, k: nb.k, link: neighborHref(nb), linkText: translateUI('prejit_na_mapu_value0_2', {value0: nb.name}), target: nb.target, rows: [[translateUI('sousedni_mapa'), nb.name]] });
       return;
     }
     // místo bez budovy (náměstí, hřbitov, přehrada): klik do 40 m od jeho špendlíku (1 px = 0,2 m)
     let pl = null, bd = 200;
     for (const p of OV.places) { if (!shown(p.k)) continue; const d = Math.hypot(ix - p.xy[0], iy - p.xy[1]); if (d < bd) { pl = p; bd = d; } }
     if (pl) { showCard({ title: pl.name, text: pl.text, lon: pl.lon, lat: pl.lat, k: pl.k, rows: [] }); return; }
-    showCard({ title: 'Izabrano mesto', anon: true, rows: [], lon, lat });
+    showCard({ title: translateUI('vybrane_misto'), anon: true, rows: [], lon, lat });
   }
   const closeCard = () => { $('card').hidden = true; state.sel = null; };
   $('cardClose').addEventListener('click', closeCard);

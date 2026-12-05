@@ -63,13 +63,13 @@ class BuildHtmlTest(unittest.TestCase):
         mhd = {'gtfs': 'https://example.cz/gtfs.zip', 'zdroj': 'DPMX'}
         r, page = self.postav({**VZOR, 'mhd': {**mhd, 'zdroj_url': 'https://example.cz/'}})
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn('red vožnje javnog prevoza © <a href="https://example.cz/" target="_blank" rel="noopener">DPMX</a>', page)
+        self.assertIn('jízdní řády MHD © <a href="https://example.cz/" target="_blank" rel="noopener">DPMX</a>', page)
         r, page = self.postav({**VZOR, 'mhd': mhd})        # bez zdroj_url: dřív KeyError
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn('red vožnje javnog prevoza © DPMX', page)
+        self.assertIn('jízdní řády MHD © DPMX', page)
 
     def test_srpska_stranica_i_ocuvani_podaci(self):
-        m = {**VZOR, 'nazev': 'Prijepolje', 'titulek': 'Izometrijska mapa Prijepolje',
+        m = {**VZOR, 'jazyk': 'sr-Latn', 'nazev': 'Prijepolje', 'titulek': 'Izometrijska mapa Prijepolje',
              'h1': ['Izometrijska mapa', 'Prijepolje'], 'podtitul': 'Prijepolje — otvoreni podaci',
              'popis': 'Priče o mestima: Čaršija & Šarampov', 'pocasi': True, 'vitr': True, 'letadla': True}
         r, page = self.postav(m)
