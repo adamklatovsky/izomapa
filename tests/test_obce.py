@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class ObceTest(unittest.TestCase):
     def test_adresy_sdileni_a_kompatibilita_bez_obci(self):
-        with tempfile.TemporaryDirectory() as td:
+        with tempfile.TemporaryDirectory(dir=ROOT) as td:
             d = Path(td)
             (d/'web').mkdir(); (d/'site').mkdir(); (d/'assets').mkdir()
             shutil.copytree(ROOT / 'web', d / 'web', dirs_exist_ok=True, ignore=shutil.ignore_patterns('__pycache__'))   # šablona + css + js
@@ -39,6 +39,18 @@ class ObceTest(unittest.TestCase):
             (d/'obce/jina.json').write_text(json.dumps({'nazev': 'Jiná', 'jazyk': 'cs'}))
             build()
             for slug, lang, label in [('index', 'sr-Latn', 'Pretraga'), ('index_lhota', 'sr-Latn', 'Pretraga'), ('index_jina', 'cs', 'Hledat')]:
+                page = (d/f'site/{slug}.html').read_text(encoding='utf-8')
+                self.assertIn(f'<html lang="{lang}">', page)
+                self.assertIn(f'>{label}</label>', page)
+                manifest_name = 'manifest' if slug == 'index' else slug
+                manifest = json.loads((d/f'site/{manifest_name}.webmanifest').read_text(encoding='utf-8'))
+                self.assertEqual(manifest['lang'], lang)
+                self.assertIn(f'href="{manifest_name}.webmanifest"', page)
+            m['jazyk'] = 'en'
+            (d/'mesto.json').write_text(json.dumps(m))
+            (d/'obce/jina.json').write_text(json.dumps({'nazev': 'Jiná', 'jazyk': 'de'}))
+            build()
+            for slug, lang, label in [('index', 'en', 'Search'), ('index_lhota', 'en', 'Search'), ('index_jina', 'de', 'Suchen')]:
                 page = (d/f'site/{slug}.html').read_text(encoding='utf-8')
                 self.assertIn(f'<html lang="{lang}">', page)
                 self.assertIn(f'>{label}</label>', page)

@@ -4,13 +4,14 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-LANGUAGES = ('cs', 'sr-Latn')
+LANGUAGES = ('cs', 'sr-Latn', 'en', 'de')
 
 
 def language(config):
     lang = config.get('jazyk', 'cs')
     if lang not in LANGUAGES:
-        raise SystemExit(f'Nepodporovaný jazyk {lang!r}; použij "cs" nebo "sr-Latn".')
+        supported = ', '.join(f'"{value}"' for value in LANGUAGES)
+        raise SystemExit(f'Nepodporovaný jazyk {lang!r}; podporované jazyky: {supported}.')
     return lang
 
 

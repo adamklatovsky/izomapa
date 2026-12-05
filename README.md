@@ -1,14 +1,16 @@
 # izomapa
 
-## Jazyk rozhraní (čeština / srbská latinka)
+## Jazyk rozhraní (čeština / srbská latinka / angličtina / němčina)
 
 Jazyk se vybírá **při sestavení**, ne přepínačem pro návštěvníky. V `mesto.json` nastavte `"jazyk": "sr-Latn"`
-pro srbskou latinku nebo `"jazyk": "cs"` pro češtinu. Bez této volby zůstává čeština, stejně jako v původní šabloně.
+pro srbskou latinku, `"jazyk": "en"` pro angličtinu, `"jazyk": "de"` pro němčinu nebo `"jazyk": "cs"` pro češtinu.
+Bez této volby zůstává čeština, stejně jako v původní šabloně.
 Jiné hodnoty jsou chybou. Překládá se ovládání, nápověda, karty budov, hledání, statistiky a zprávy hlášení.
 Jazyk se propíše i do HTML, manifestu, Open Graph a strukturovaných metadat. Obce v `obce/*.json` jazyk dědí;
 vlastním `jazyk` jej mohou změnit (jejich stránka dostane odpovídající vlastní manifest).
 
 Nové město založte např. `python novy_mesto.py "Chrastava" --jazyk sr-Latn` (Python z `.venv`).
+Stejně lze použít `--jazyk en`, `--jazyk de` nebo `--jazyk cs`.
 Volba se uloží do konfigurace a nastaví výchozí `titulek`, `h1`, `podtitul` a `popis`. Bez `--jazyk` jsou česky.
 Texty v **existujícím** `mesto.json` přeložte zvlášť: pouhá změna jazyka je nepřepisuje.
 Názvy míst, adresy, vlastní příběhy, geografická data, interní třídy budov a texty samostatných doplňků zůstávají původní.
@@ -24,9 +26,10 @@ $env:PYTHONUTF8 = '1'
 Hlášení používají stávající chybové kódy serveru; překládá je klient podle jazyka sestavené stránky, takže server
 kvůli jazyku není potřeba znovu nasazovat. Neznámá chyba dostane obecnou zprávu ve vybraném jazyce.
 
-Slovníky jsou v `i18n/cs.json` a `i18n/sr-Latn.json`, načítá je `i18n.py`. Šablona používá explicitní
+Slovníky jsou v `i18n/cs.json`, `i18n/sr-Latn.json`, `i18n/en.json` a `i18n/de.json`, načítá je `i18n.py`.
+Angličtina používá britskou lokalizaci (`en_GB`), němčina německou (`de_DE`). Šablona používá explicitní
 `{{i18n:klíč}}`, JavaScript `translateUI('klíč', {parametr: hodnota})`; klient dostane jen vybraný slovník.
-Při úpravě udržujte stejné klíče a parametry v obou jazycích (české `city.adjective` navíc používá gramatický rod).
+Při úpravě udržujte stejné klíče a parametry ve všech čtyřech jazycích (české `city.adjective` navíc používá gramatický rod).
 HTML texty mohou obsahovat entity a stávající `{{MESTO}}` apod.; lokalizují se **před** vložením dat města.
 Nikdy nenahrazujte texty plošně ve vygenerované stránce ani v datech.
 

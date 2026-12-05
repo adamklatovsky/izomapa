@@ -100,3 +100,11 @@ details summary { cursor: pointer; font-family: var(--display); font-size: .78re
 .about .author { color: var(--ink); }
 .about a, .card a { color: var(--ink); }
 
+:is(:lang(en), :lang(de)) .panel { grid-template-columns: minmax(0, 1fr); }
+:is(:lang(en), :lang(de)) .head > :first-child { min-width: 0; overflow-wrap: anywhere; }
+:is(:lang(en), :lang(de)) .chips4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:is(:lang(en), :lang(de)) .chips4 .px-btn { min-width: 0; padding-inline: 2px; font-size: .8rem; overflow-wrap: anywhere; }
+:is(:lang(en), :lang(de)) .layers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:is(:lang(en), :lang(de)) .layers label { font-size: .82rem; overflow-wrap: anywhere; }
+:is(:lang(en), :lang(de)) .layers input { flex-shrink: 0; }
+
