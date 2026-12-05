@@ -1,8 +1,8 @@
 // místní dashboard vlastních modelů památek: node nastroje/pamatky_server.mjs  (nebo npm run pamatky)  ->  http://127.0.0.1:8792
 // Poslouchá jen na tomto počítači. Ukazuje stavby podle stavu (pamatky_stav.mjs), přidává nové (adresa nebo kandidát)
-// a řídí frontu modelování (pamatky_fronta.mjs: podklady → claude -p modelář → náhled → snímky). Fronta je po startu
+// a řídí frontu modelování (pamatky_fronta.mjs: podklady → Claude / Copilot CLI → náhled → snímky). Fronta je po startu
 // pozastavená. Rozhodnutí ukládá jen klik uživatele do podklady-soukrome/pamatky/rozhodnuti.json.
-// Proměnné: PORT, IZO_MODELARU (souběžní modeláři, 1–3), IZO_CLAUDE (příkaz claude), IZO_ROOT (kořen repa, testy).
+// Proměnné: PORT, IZO_MODELARU (souběžní modeláři, 1–3), IZO_CLAUDE, IZO_COPILOT (příkazy CLI), IZO_ROOT (kořen repa, testy).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { prehled } from './pamatky_stav.mjs';
 import { Fronta } from './pamatky_fronta.mjs';
+import { prikazCli } from './pamatky_cli.mjs';
 const ROOT = process.env.IZO_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const D = path.join(ROOT, 'podklady-soukrome/pamatky');
 const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'pamatky.html');
@@ -21,6 +22,7 @@ const SLUG = /^[a-z0-9-]{1,40}$/;
 const cti = (p, def) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return def; } };
 fs.mkdirSync(D, { recursive: true });
 const CLAUDE = process.env.IZO_CLAUDE || 'claude';
+const COPILOT = process.env.IZO_COPILOT || 'copilot';
 const fronta = new Fronta({ root: ROOT, modelaru: Number(process.env.IZO_MODELARU || 1) });
 
 const posli = (r, kod, data, typ = 'application/json') => {
@@ -53,7 +55,14 @@ function rozhodnuti(o, r) {
 const POST = {
   '/rozhodnuti': rozhodnuti,
   '/pridat': async (o, r) => { const x = await fronta.pridej(o); posli(r, x.chyba ? 422 : 200, x); },
-  '/fronta': (o, r) => { if (o.akce === 'spust') fronta.spust(); else if (o.akce === 'pozastav') fronta.pozastav(); else if (o.akce !== 'model' || !fronta.nastavModel(o.model)) { r.writeHead(400); r.end(); return; } posli(r, 200, { bezi: fronta.aktivni }); },
+  '/fronta': (o, r) => {
+    if (o.akce === 'spust') fronta.spust();
+    else if (o.akce === 'pozastav') fronta.pozastav();
+    else if (o.akce === 'cli' ? !fronta.nastavCli(o.cli) : o.akce !== 'model' || !fronta.nastavModel(o.model, o.cli)) {
+      posli(r, 400, { chyba: 'Neplatné CLI nebo model (model musí patřit právě vybranému CLI).' }); return;
+    }
+    posli(r, 200, fronta.stav());
+  },
   '/zarad': (o, r) => (fronta.zarad(o.slug, o.komentar) ? posli(r, 200, { ok: true }) : (r.writeHead(400), r.end())),
   '/odebrat': (o, r) => (SLUG.test(String(o.slug)) && fronta.odeber(o.slug) ? posli(r, 200, { ok: true }) : (r.writeHead(400), r.end())),
   '/zastav': (o, r) => (SLUG.test(String(o.slug)) && fronta.zastav(o.slug) ? posli(r, 200, { ok: true }) : (r.writeHead(400), r.end())),
@@ -75,10 +84,19 @@ const GET = {
 };
 
 // je claude nainstalovaný a přihlášený? (nápověda dashboardu); e-mail ani účet nevracíme
-const claudeStav = () => new Promise((hotovo) => execFile(CLAUDE, ['auth', 'status', '--json'], { timeout: 15000 }, (e, out) => {
+const zkusCli = (cmd, args, hotovo) => {
+  try { const [c, a] = prikazCli(cmd, args); execFile(c, a, { timeout: 15000 }, hotovo); }
+  catch (e) { hotovo(e, ''); }
+};
+const claudeStav = () => new Promise((hotovo) => zkusCli(CLAUDE, ['auth', 'status', '--json'], (e, out) => {
   const zaklad = { nainstalovany: e?.code !== 'ENOENT', prihlaseny: false, zpusob: '', predplatne: '', prikaz: CLAUDE };
   let j = {}; try { j = JSON.parse(out); } catch { /* starší claude nebo chyba: jen nepřihlášený */ }
   hotovo(e || !j.loggedIn ? zaklad : { ...zaklad, prihlaseny: true, zpusob: String(j.authMethod || ''), predplatne: String(j.subscriptionType || '') });
+}));
+// --version nevolá model; úspěch nepotvrzuje přihlášení.
+const copilotStav = () => new Promise((hotovo) => zkusCli(COPILOT, ['--version'], (e) => {
+  hotovo({ nainstalovany: e?.code !== 'ENOENT', dostupny: !e, prihlaseny: null, prikaz: COPILOT,
+    ...(e ? { chyba: e.code === 'ENOENT' ? 'Příkaz Copilot CLI nenalezen.' : `Kontrola Copilot CLI selhala: ${e.message}` } : {}) });
 }));
 
 http.createServer(async (q, r) => {
@@ -95,6 +113,7 @@ http.createServer(async (q, r) => {
   if (q.method !== 'GET') { r.writeHead(405); r.end(); return; }
   if (GET[u]) { posli(r, 200, GET[u]()); return; }
   if (u === '/claude.json') { posli(r, 200, await claudeStav()); return; }
+  if (u === '/copilot.json') { posli(r, 200, await copilotStav()); return; }
   if (u.startsWith('/log/')) {
     const s = u.slice(5); if (!SLUG.test(s)) { r.writeHead(400); r.end(); return; }
     let t; try { t = fs.readFileSync(path.join(D, s, 'beh.log'), 'utf8'); } catch { r.writeHead(404); r.end(); return; }

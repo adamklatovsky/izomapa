@@ -8,7 +8,7 @@
 import fs from 'node:fs'; import path from 'node:path';
 import { ROOT, PODKLADY, server, prohlizec, vyrez, stranka } from './_spolecne.mjs';
 
-const args = process.argv.slice(2), opt = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => { const [k, v] = a.slice(2).split('='); return [k, v ?? true]; }));
+const args = process.argv.slice(2), opt = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => { const [k, ...v] = a.slice(2).split('='); return [k, v.length ? v.join('=') : true]; }));
 const slug = args.find((a) => !a.startsWith('--'));
 if (!slug || !/^[a-z0-9-]{1,40}$/.test(slug)) { console.log('použití: node pamatky/nahled.mjs <slug> [--pred] [--sam] [--velky] [--zoom=1.3] [--az=225,135,315,45] [--sezona=winter]'); process.exit(1); }
 const d = JSON.parse(fs.readFileSync(path.join(ROOT, `pamatky/${slug}.json`), 'utf8'));
@@ -18,12 +18,17 @@ const v = vyrez(d), zoom = parseFloat(opt.zoom || '1'), R = v.RAD + 6, span = v.
 const AZ = String(opt.az || '225,135,315,45').split(',').map(Number);
 const NAZ = { 225: 'JZ (jako mapa)', 135: 'JV', 315: 'SZ', 45: 'SV' };
 
-const srv = await server(), port = srv.address().port;
-const browser = await prohlizec();
+const srv = await server(opt['model-file'] ? { slug, soubor: path.resolve(opt['model-file']) } : null), port = srv.address().port;
+let browser;
+try {
+browser = await prohlizec();
 
 async function arch(pam, file, jen = false) {
   const page = await stranka(browser, port, v.dir, `pam=${pam}&pamextra=${slug}${jen ? '&jen=1&pamatka=' + slug : ''}`, opt.sezona || 'summer');
   const info = await page.evaluate(() => ({ log: window.PAM_LOG, stats: window.PAM_STATS }));
+  if (opt['model-file'] && pam === 'vse' && (!info.stats[slug]?.trojuhelniku || info.log.some((l) => l.startsWith(`${slug}:`) || l.startsWith(`${slug}.js:`) || l.startsWith('_kit.js:')) || page.chyby.length)) {
+    throw new Error(`${slug}: model se nevykreslil bez chyb: ${[...info.log, ...page.chyby].join('\n')}`);
+  }
   const views = [...AZ.map((az) => ({ az, R, span, trees: false, label: `${NAZ[az] || az + '°'}` })),
     { az: 225, R: 0, span: span * 1.9, trees: true, label: 'okolí jako na mapě' }];
   const png = await page.evaluate(async ({ views, fx, fy, fz, big }) => {
@@ -50,4 +55,4 @@ for (const l of [...po.log, ...po.errs].filter((l) => l.includes(slug) || !/^[a-
 if (opt.sam) await arch('vse', 'arch_sam.png', true);
 if (opt.pred) await arch('0', 'arch_pred.png');
 console.log('hotovo:', path.relative(ROOT, OUT) + '/arch.png' + (opt.pred ? ' + arch_pred.png' : '') + (opt.sam ? ' + arch_sam.png (jen model)' : ''));
-await browser.close(); srv.close();
+} finally { await browser?.close(); srv.close(); }

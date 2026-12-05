@@ -90,7 +90,8 @@
   #napoveda code { font: 13px ui-monospace, Menlo, monospace; background: var(--night); padding: 0 4px; overflow-wrap: anywhere; }
   #napoveda .zav { position: sticky; top: 0; display: flex; justify-content: flex-end; padding: 8px; background: var(--panel); border-bottom: 2px solid var(--edge); }
   .ok { color: var(--grass); } .ko { color: #ff9b85; }
-  #claude-varovani { margin-top: 6px; } #claude-varovani:empty { display: none; }
+  #cli-varovani, #cli-chyba { margin-top: 6px; } #cli-varovani:empty, #cli-chyba:empty { display: none; }
+  #copilot-model { width: 200px; }
   #lb { position: fixed; inset: 0; background: rgba(10,14,22,.92); display: none; z-index: 10; padding: 16px; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
   #lb.on { display: flex; } #lb .cmp, #lb .toc { width: min(96vw, calc(80vh * 4 / 3)); max-height: 80vh; }
   @media (max-width: 560px) { header { position: static; } section.sk, details.sk { scroll-margin-top: 8px; } .step small { display: none; } h1 { font-size: 17px; } }
@@ -102,10 +103,14 @@
     <span style="flex:1"></span>
     <span class="msg px" id="prubeh"></span>
     <button class="btn" id="napoveda-btn" type="button">? Jak to funguje</button>
+    <select class="btn" id="cli" aria-label="CLI modeláře" title="Platí pro další spuštěné stavby; volba se uloží i po restartu">
+      <option value="claude">Claude CLI</option><option value="copilot">Copilot CLI</option></select>
     <select class="btn" id="model" aria-label="Model modeláře" title="Model, na kterém modelář (claude -p) poběží; platí pro další spuštěné stavby">
       <option value="">model: výchozí</option><option value="sonnet">model: Sonnet</option><option value="opus">model: Opus</option><option value="haiku">model: Haiku</option></select>
-    <button class="btn" id="fronta-btn" title="Fronta spouští modeláře (claude -p) a spotřebuje limit předplatného">▶ Spustit frontu</button></div>
-  <div class="msg err" id="claude-varovani"></div>
+    <input id="copilot-model" hidden maxlength="100" placeholder="model: výchozí CLI" aria-label="ID modelu Copilot (prázdné = výchozí)" title="Volitelné ID z nabídky /model v Copilot CLI. Ulož opuštěním pole nebo Enterem.">
+    <button class="btn" id="fronta-btn" title="Fronta spouští vybrané CLI a spotřebuje limit předplatného">▶ Spustit frontu</button></div>
+  <div class="msg" id="cli-varovani" role="status"></div>
+  <div class="msg err" id="cli-chyba" role="alert"></div>
   <div class="row tiles" id="tiles"></div>
   <form class="row" id="pridat" autocomplete="off">
     <input name="adresa" list="adresy" placeholder="Adresa budovy (např. Náměstí 1)" aria-label="Adresa budovy">
@@ -131,6 +136,7 @@
     <li><b>Schválit:</b> v sekci Ke schválení porovnej před a po (táhni, šipky, mezerník přepne) a otoč si model ze všech stran (◀ ▶ nebo tažení). <i>Předělat</i> s komentářem pošle stavbu modeláři znovu, komentář dostane do zadání.</li>
     <li><b>Do mapy:</b> schválené dostane do dlaždic <code>pamatky/render_mapa.sh</code> (dashboard nerenderuje ani nenasazuje).</li>
   </ol>
+  <p><b>CLI modeláře:</b> nahoře vyber Claude CLI nebo Copilot CLI. Výchozí je Claude; CLI a modely se pamatují i po restartu, pro každé CLI zvlášť. Změna platí až pro další spuštěné stavby, běžící modelář se nemění.</p>
   <h2>Nastavení claude -p</h2>
   <p>Krok Model spouští Claude Code bez okna (<code>claude -p</code>) s rolí <code>modelar</code> z <code>.claude/agents/</code>. Stav na tomto počítači: <b id="claude-stav">zjišťuji…</b></p>
   <ol>
@@ -140,9 +146,18 @@
     <li>Model vyber vpravo nahoře: <b>výchozí</b> = model, který máš nastavený v <code>claude</code> (u Max obvykle Opus), <b>Opus</b> dělá nejpečlivější modely, <b>Sonnet</b> šetří limit a na menší stavby obvykle stačí, <b>Haiku</b> je nejlevnější a na modely spíš slabý. Změna platí pro stavby, které se teprve spustí.</li>
     <li>Víc modelářů naráz: <code>IZO_MODELARU=2 npm run pamatky</code> (nejvýš 3; víc spotřebuje limit rychleji).</li>
   </ol>
+  <h2>Nastavení copilot -p</h2>
+  <p>Krok Model může místo Claude spustit GitHub Copilot CLI. Stav na tomto počítači: <b id="copilot-stav">zjišťuji…</b></p>
+  <ol>
+    <li>Nainstaluj aktuální Copilot CLI: <code>npm install -g @github/copilot</code>. <a href="https://docs.github.com/en/copilot/how-tos/copilot-cli" target="_blank" rel="noopener">Návod GitHub</a>.</li>
+    <li>Přihlas se v terminálu: <code>copilot login</code>. Kontrola dostupnosti v dashboardu neověřuje přihlášení; případná chyba přihlášení se ukáže ve Výpisu.</li>
+    <li>Jiná cesta k programu: <code>IZO_COPILOT=/cesta/ke/copilot npm run pamatky</code>.</li>
+    <li>Prázdné pole modelu používá výchozí model CLI; jiné ID vezmi z nabídky <code>/model</code> v Copilotu. Uloží se opuštěním pole nebo Enterem, neplatné ID CLI ohlásí ve Výpisu.</li>
+    <li>Copilot má pouze nástroj <code>view</code>: čte podklady a vrátí úplný kód modelu a poznámky. Dva výstupní soubory zapisuje dashboard, který pak spustí náhled a snímky. Copilot nemůže spouštět příkazy ani měnit jiné soubory, ani s osobními povoleními zápisu.</li>
+  </ol>
   <h2>Co modelář smí</h2>
   <ul>
-    <li>Číst repo a měnit jen <code>pamatky/&lt;slug&gt;.js</code> a své podklady v <code>podklady-soukrome/pamatky/&lt;slug&gt;/</code>; z příkazů jen náhled modelu a dohledání fotek. Ostatní se zamítne bez ptaní.</li>
+    <li>Claude: číst repo a měnit jen <code>pamatky/&lt;slug&gt;.js</code> a své podklady v <code>podklady-soukrome/pamatky/&lt;slug&gt;/</code>; z příkazů jen náhled modelu a dohledání fotek. Copilot: jen číst podklady a vrátit model; zápis a náhled provede dashboard. Tajné soubory jsou pro oba zakázané.</li>
     <li>Necommituje, nepushuje, nenasazuje, nemaže a nikdy neschvaluje: rozhodnutí zapisuje jen tvůj klik.</li>
     <li>Velká stavba spotřebuje znatelnou část limitu předplatného, proto se fronta sama nerozjede.</li>
   </ul>
@@ -318,7 +333,11 @@ function lista() {
   }
   const F = S.fronta, P = F.polozky || [], hot = P.filter((x) => x.stav === 'hotovo').length, akt = P.filter((x) => x.stav !== 'hotovo' && x.stav !== 'chyba').length;
   $('#prubeh').textContent = P.length ? `fronta: ${hot} z ${hot + akt} hotovo${F.bezi ? '' : ' · pozastaveno'}` : '';
+  if (document.activeElement !== $('#cli')) $('#cli').value = F.cli || 'claude';
+  const cp = F.cli === 'copilot'; $('#model').hidden = cp; $('#copilot-model').hidden = !cp;
   if (document.activeElement !== $('#model')) $('#model').value = F.model || '';
+  if (document.activeElement !== $('#copilot-model')) $('#copilot-model').value = cp ? F.model || '' : F.modely?.copilot || '';
+  varovaniCli();
   const fb = $('#fronta-btn'); fb.textContent = F.bezi ? '⏸ Pozastavit frontu' : '▶ Spustit frontu'; fb.className = F.bezi ? 'btn' : 'btn go';
 }
 
@@ -334,21 +353,53 @@ async function obnov(vynutit) {
   }
 }
 
-// nápověda a kontrola claude (nainstalovaný, přihlášený)
-let CL = null;
-async function zkontrolujClaude() {
-  CL = await json('claude.json');
-  const t = !CL ? ['ko', 'nepodařilo se zjistit'] : !CL.nainstalovany ? ['ko', `příkaz „${CL.prikaz}“ nenalezen – nainstaluj Claude Code`]
-    : !CL.prihlaseny ? ['ko', 'nainstalovaný, ale nepřihlášený – spusť claude auth login'] : ['ok', `připraveno (${[CL.zpusob, CL.predplatne].filter(Boolean).join(', ') || 'přihlášeno'})`];
-  const el = $('#claude-stav'); el.className = t[0]; el.textContent = t[1];
-  $('#claude-varovani').innerHTML = t[0] === 'ko' ? `Fronta nevymodeluje nic: claude ${esc(t[1])}. <a href="#" id="claude-jak">Jak nastavit</a>` : '';
-  $('#claude-jak')?.addEventListener('click', (ev) => { ev.preventDefault(); $('#napoveda').showModal(); });
+// dostupnost pro obě CLI, varování jen pro právě vybrané
+let CL = null, CP = null;
+function varovaniCli() {
+  const cp = S.fronta.cli === 'copilot', t = cp ? CP : CL, el = $('#cli-varovani');
+  el.className = `msg${t?.[0] === 'ko' ? ' err' : ''}`;
+  el.textContent = t && t[0] !== 'ok' ? `${cp ? 'Copilot' : 'Claude'}: ${t[1]}. Podrobnosti v „? Jak to funguje“.` : '';
 }
-$('#napoveda-btn').onclick = () => { $('#napoveda').showModal(); zkontrolujClaude(); };
+async function zkontrolujClaude() {
+  const c = await json('claude.json');
+  const t = !c ? ['ko', 'nepodařilo se zjistit'] : !c.nainstalovany ? ['ko', `příkaz „${c.prikaz}“ nenalezen – nainstaluj Claude Code`]
+    : !c.prihlaseny ? ['ko', 'nainstalovaný, ale nepřihlášený – spusť claude auth login'] : ['ok', `připraveno (${[c.zpusob, c.predplatne].filter(Boolean).join(', ') || 'přihlášeno'})`];
+  const el = $('#claude-stav'); el.className = t[0]; el.textContent = t[1];
+  CL = t; varovaniCli();
+}
+async function zkontrolujCopilot() {
+  const c = await json('copilot.json');
+  CP = !c ? ['ko', 'nepodařilo se zjistit dostupnost'] : !c.dostupny ? ['ko', c.chyba || 'CLI není dostupné']
+    : ['info', 'CLI dostupné; přihlášení neověřeno (copilot login)'];
+  const el = $('#copilot-stav'); el.className = CP[0]; el.textContent = CP[1]; varovaniCli();
+}
+$('#napoveda-btn').onclick = () => { $('#napoveda').showModal(); zkontrolujClaude(); zkontrolujCopilot(); };
 $('#napoveda-x').onclick = () => $('#napoveda').close();
 $('#napoveda').onclick = (ev) => { if (ev.target.id === 'napoveda') ev.target.close(); };
 
-$('#model').onchange = async (e) => { await post('fronta', { akce: 'model', model: e.target.value }); obnov(); };
+let ukladaCli = false;
+async function nastavCli(o) {
+  if (ukladaCli) return;
+  ukladaCli = true;
+  const prvky = [$('#cli'), $('#model'), $('#copilot-model')]; prvky.forEach((e) => { e.disabled = true; });
+  try {
+    const r = await post('fronta', o);
+    if (!r.ok) { const j = await r.json(); throw new Error(j.chyba || 'Uložení nastavení selhalo.'); }
+    S.fronta = await r.json(); $('#cli-chyba').textContent = ''; lista();
+  } catch (e) { $('#cli-chyba').textContent = e.message; }
+  finally {
+    try {
+      await obnov();
+      $('#cli').value = S.fronta.cli || 'claude';
+      $('#model').value = S.fronta.modely?.claude || '';
+      $('#copilot-model').value = S.fronta.modely?.copilot || '';
+    } finally { ukladaCli = false; prvky.forEach((e) => { e.disabled = false; }); }
+  }
+}
+$('#cli').onchange = (e) => nastavCli({ akce: 'cli', cli: e.target.value });
+$('#model').onchange = (e) => nastavCli({ akce: 'model', cli: 'claude', model: e.target.value });
+$('#copilot-model').onchange = (e) => nastavCli({ akce: 'model', cli: 'copilot', model: e.target.value.trim() });
+$('#copilot-model').onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); };
 $('#fronta-btn').onclick = async () => { await post('fronta', { akce: S.fronta.bezi ? 'pozastav' : 'spust' }); obnov(); };
 $('#hledat').oninput = (ev) => { hledat = ev.target.value; vykresli(); };
 { // proklik z mapy (#adresa=…&nazev=…): předvyplní formulář Přidat a vyfiltruje seznam, ať je vidět, jestli už stavba je
@@ -389,7 +440,7 @@ async function nactiVolby() {
   const n = await json('nastaveni.json');
   if (n?.mesto) { $('#mesto').textContent = `· ${n.mesto}`; document.title = `Památky · ${n.mesto}`; }
   if (n?.url) MAPA = n.url;
-  await obnov(true); nactiVolby(); zkontrolujClaude();
+  await obnov(true); nactiVolby(); zkontrolujClaude(); zkontrolujCopilot();
   setInterval(() => { if (!document.hidden) obnov(); }, 3000);
 })();
 </script>

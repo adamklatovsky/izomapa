@@ -11,14 +11,14 @@ export const PODKLADY = path.join(ROOT, 'podklady-soukrome/pamatky'); // místn�
 export const cti = (p, def) => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8')); } catch { return def; } };
 
 // statické soubory repa pro render.html: jen 127.0.0.1, jen soubory projektu, žádné skryté, jen typy, které render potřebuje
-export async function server() {
+export async function server(model = null) {
   const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
   const s = http.createServer((req, res) => {
     if (req.headers.host !== `127.0.0.1:${s.address().port}`) { res.writeHead(403); res.end(); return; }
     let rel; try { rel = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); res.end(); return; }
-    const p = path.join(ROOT, rel);
-    if (rel.includes('\0') || !p.startsWith(ROOT + path.sep) || rel.split('/').some((x) => x.startsWith('.')) || !(path.extname(p) in MIME)) { res.writeHead(403); res.end(); return; }
-    fs.readFile(p, (e, data) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'content-type': MIME[path.extname(p)], 'cache-control': 'no-store' }); res.end(data); });
+    const p = model && rel === `/pamatky/${model.slug}.js` ? model.soubor : path.join(ROOT, rel);
+    if (rel.includes('\0') || !path.join(ROOT, rel).startsWith(ROOT + path.sep) || rel.split('/').some((x) => x.startsWith('.')) || !(path.extname(rel) in MIME)) { res.writeHead(403); res.end(); return; }
+    fs.readFile(p, (e, data) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'content-type': MIME[path.extname(rel)], 'cache-control': 'no-store' }); res.end(data); });
   }).listen(0, '127.0.0.1');
   await new Promise((r) => s.once('listening', r));
   return s;

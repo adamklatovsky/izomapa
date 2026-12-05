@@ -53,13 +53,16 @@ pamatky/render_mapa.sh                                # 7. render čtverců se s
    nastaví ho `sestav.py --novy … --skupina "2. výběr"`).
    Stavby jsou rozdělené podle stavu (Ve frontě, Ke schválení, Chyba, Předělat, Chybí snímky, Čeká na render, V mapě,
    Nové, Přeskočené), Před/Po je posuvník (táhnout, šipky, mezerník). **Přidání a fronta:** nahoře zadáte adresu budovy
-   (`sestav.py --adresa`) nebo kandidáta a dashboard sám projde podklady → model (`claude -p`, role modelář, smí měnit
-   jen `pamatky/<slug>.js` a své podklady) → náhled → snímky; průběh a výpis běhu jsou v kartě. Fronta je po startu
+   (`sestav.py --adresa`) nebo kandidáta a dashboard sám projde podklady → model (Claude nebo Copilot CLI) →
+   náhled → snímky; průběh a výpis běhu jsou v kartě. Fronta je po startu
    serveru pozastavená (model spotřebuje limit předplatného), **Spustit frontu** ji rozjede. Předělat s komentářem
    pošle stavbu do fronty znovu. **Z mapy:** v lokálním náhledu (`npm run nahled`) má karta budovy odkaz
    🏛 Přemodelovat: otevře dashboard a ten stavbu sám přidá (podle adresy, dům bez adresy podle id budovy,
    `sestav.py --oid`), nebo ji znovu zařadí do fronty; pozastavenou frontu nespustí. 🏛 Do památek jen předvyplní adresu.
    Souběžní modeláři: `IZO_MODELARU=2 npm run pamatky` (nejvýš 3).
+   **Volba CLI:** v hlavičce vyberte **Claude CLI / Copilot CLI** pro celou frontu. Výchozí zůstává Claude, včetně
+   původního nastavení a modelů. Volba a modely se ukládají do `podklady-soukrome/pamatky/fronta.json`, model pro každé
+   CLI zvlášť. Změna platí až pro další spuštěné stavby; už běžící stavba dokončí práci se svým původním CLI a modelem.
    **Nastavení `claude -p`** (jednou): nainstalujte Claude Code (https://code.claude.com/docs/en/setup, např.
    `curl -fsSL https://claude.ai/install.sh | bash`, na Windows `irm https://claude.ai/install.ps1 | iex`), přihlaste se
    `claude auth login` (předplatné Pro/Max nebo API klíč) a ověřte `claude auth status`. Dashboard stav ukáže v nápovědě
@@ -69,6 +72,21 @@ pamatky/render_mapa.sh                                # 7. render čtverců se s
    (`--setting-sources project`, povolení z `~/.claude` nedědí) v režimu, který bez ptaní zamítne vše kromě čtení souborů repa
    (bez `.env` a `.dev.vars`; mimo repo nečte), zápisu `pamatky/<slug>.js` a vlastních podkladů, náhledu modelu a dohledání fotek;
    necommituje, nenasazuje a neschvaluje. Náhled modelu se renderuje v prohlížeči, který zahodí požadavky mimo tento počítač (i WebSockety a vyskakovací okna) a nemá service workery ani WebRTC. Výpis každého běhu je v `podklady-soukrome/pamatky/<slug>/beh.log`.
+   **Nastavení `copilot -p`** (jednou): nainstalujte aktuální GitHub Copilot CLI (`npm install -g @github/copilot`,
+   [návod GitHub](https://docs.github.com/en/copilot/how-tos/copilot-cli)) a přihlaste se `copilot login`.
+   Dashboard kontroluje dostupnost přes `copilot --version`, nikoli přihlášení; chyby přihlášení nebo modelu ukáže
+   ve Výpisu. Jiná cesta k programu: `IZO_COPILOT=/cesta/ke/copilot npm run pamatky`. Na Windows jsou podporované
+   `.exe` a standardní npm `.cmd` launchery (jejich JS vstup se spouští přímo, bez interpolace zadání do shellu).
+   Prázdné pole modelu ponechá výchozí model CLI; vlastní ID vezměte z nabídky `/model` v Copilotu. Nastavení pole
+   se uloží opuštěním pole nebo Enterem.
+   Copilot dostane stejné zadání modeláře, ale **jen nástroj `view` pro čtení** podkladů, obrázků a adresářů.
+   Zápisy a shell jsou výslovně zakázané i proti osobním povolením, vestavěné MCP a vlastní instrukce CLI jsou vypnuté.
+   Běží v dočasné pracovní složce s `disableAllHooks`, takže nenačte hooky projektu a vypne osobní i pluginové hooky
+   (spravované hooky dané organizací CLI nadále respektuje). Vyžaduje aktuální CLI s podporou této volby.
+   Vrátí JSON s úplným zdrojem modelu a Markdown poznámkami; dashboard ověří syntaxi a vykreslení kandidáta v náhledu
+   před nahrazením `pamatky/<slug>.js` a `podklady-soukrome/pamatky/<slug>/model.md`, pak spustí snímky. Copilot sám
+   nespouští náhled ani dohledávání fotek: podklady obstarává předchozí krok fronty. Chybné odpovědi se nezapisují
+   a jiný poskytovatel se automaticky nespouští. Modely dál schvaluje pouze člověk.
 7. **Do mapy** (`render_mapa.sh`): ze schválených udělá `pamatky/schvalene.json`, doplní vršky modelů pro obrys při
    najetí myší, připraví a vyrenderuje celé čtverce, kterých se schválené modely týkají (i sousedy přes šev), a obnoví
    dlaždice, náhled a klikací vrstvu. Nic nenasazuje. Jen vybrané čtverce: `CTVERCE="0,0 1,0" pamatky/render_mapa.sh`.

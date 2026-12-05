@@ -100,7 +100,10 @@ Automaticky z dat vyjde celé město. Ručně je potřeba:
 - **Vlastní modely památek** (když o ně uživatel požádá, např. „udělej modely památek“; nenabízej je dřív, než je mapa
   hotová) → `pamatky/`. Přečti `pamatky/README.md` a `pamatky/ZADANI_MODELARE.md` a postupuj podle nich: kandidáti
   (`pamatky/kandidati.py`), výběr s uživatelem (`sestav.py --novy`), podklady, modely `pamatky/<slug>.js` (stavebnice
-  `_kit.js`), snímky `pred_po.mjs`, dashboard `npm run pamatky` (http://127.0.0.1:8792; umí přidat stavbu podle adresy a sám ji provést frontou podklady → model přes `claude -p` → snímky, fronta je po startu pozastavená). **Schvaluje jen uživatel**
+  `_kit.js`), snímky `pred_po.mjs`, dashboard `npm run pamatky` (http://127.0.0.1:8792; umí přidat stavbu podle adresy a sám ji provést   frontou podklady → model přes Claude / Copilot CLI → snímky, fronta je po startu pozastavená).
+  CLI vybírá uživatel v hlavičce pro celou frontu (výchozí Claude); volba a oddělené modely se pamatují po restartu,
+  změna platí jen pro další spuštěné stavby. Copilot jen čte a vrací kód, dva výstupní soubory zapisuje dashboard
+  (nastavení a oprávnění viz `pamatky/README.md`). **Schvaluje jen uživatel**
   v dashboardu; nikdy neklikej Schváleno za něj ani nezapisuj `rozhodnuti.json`. Do dlaždic jdou jen schválené
   (`pamatky/render_mapa.sh`). Řekni mu předem, že velká stavba spotřebuje znatelnou část limitu předplatného.
   Detail modelu laď podle `"rozliseni"` v `mesto.json`: u základního (0,2 m/px) zanikne všechno pod ~30 cm, u detailního
