@@ -1,13 +1,14 @@
   // ---------- budovy: index pro klikání ----------
   const CELL = 256, grid = new Map();
-  const addBuildings = (list) => list.forEach((b) => {
+  let occlusionRevision = 0;
+  const addBuildings = (list) => { occlusionRevision++; list.forEach((b) => {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const [x, y] of b.hull) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
     b.bb = [x0, y0, x1, y1];
     for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++) for (let cy = Math.floor(y0 / CELL); cy <= Math.floor(y1 / CELL); cy++) {
       const k = cx + ',' + cy; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(b);
     }
-  });
+  }); };
   // data čtverců (budovy, komíny, silnice, voda) se načítají až při přiblížení, viz loadVisible()
   const CH = {}, CH_ERR = {}, chimneys = [];
   const onChunk = [];

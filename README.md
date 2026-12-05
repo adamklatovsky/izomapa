@@ -84,6 +84,9 @@ nestahují).
 
 ## K čemu se to hodí
 
+Volitelný doplněk [Žáby](doplnky/zaby/README.md) přidá ilustrační pixelová zvířata u rybníků a jezer
+nebo na ručně zadaných místech u mokřadů, bez nového renderu dlaždic.
+
 - hravá mapa obce na web města, infocentra, školy nebo spolku,
 - výstava, kronika, výuka zeměpisu a místní historie,
 - vlastní projekt pro radost: najít svůj dům, přepnout na zimu, ukázat to sousedům,

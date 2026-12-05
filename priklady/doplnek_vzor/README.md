@@ -21,6 +21,14 @@ Minimální klientská šablona doplňku pro systém doplňků a knihoven v Izom
     Vzor: `doplnky/pole` (`overlay_hook.py` a `pole.js`, funkce `stromy`), totéž `kempy`. Kontrola: `navody/review.md`, bod 10.
 - `vzor.js` + `vzor.css`: klientská část registrovaná přes `window.Izomapa.registerPlugin(id, { onInit(api), onDestroy() })`.
 
+## Mezipaměť zakrytí
+
+Pro opakované kreslení stojícího objektu lze použít `drawOccluded(img, ix, iy, iw, ih, x, y, z, view, out)`.
+Volitelné plátno `out` dostane oříznutý obrázek ve velikosti CSS pixelů; API ho v tomto režimu nekreslí do mapy.
+Ulož ho do mezipaměti a vlož přes `ctx.drawImage(out, X, Y)`. Ořez obnov při změně polohy, měřítka, sezóny,
+barvy nebo `getOcclusionRevision()` (verze zakrývacích dat: budovy, stromy a jejich atlas).
+Pro jistotu ho obnovuj i periodicky; příklad je `doplnky/zaby/zaby.js`. Bez `out` se API chová stejně jako dřív.
+
 ## Sdílené knihovny (`knihovny/<lib>/`)
 
 - Každá knihovna leží v `knihovny/<lib>/<lib>.js` (volitelně i `<lib>.css`), bez vlastního manifestu.
