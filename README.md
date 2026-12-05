@@ -300,6 +300,11 @@ Turnstile přes `TURNSTILE_SECRET`, ale formulář v mapě zatím token neposíl
 
 ### Anonymní statistika návštěv (volitelné)
 
+Jazyk rozhraní nemění ukládané hodiny ani ID ovládání; souhrn je překládá až při zobrazení.
+Hodiny jsou vždy 0–23 v časové zóně Europe/Prague. Nové volby hledání rozlišují druh (`kind:`)
+a vlastní název (`name:`), aby se názvy míst nikdy nepřekládaly. Starší souhrny hledání bez značky
+se zobrazují beze změny, protože u nich nelze bezpečně odlišit název od druhu.
+
 Na stejném serveru jde zapnout i souhrnnou statistiku: `"statistika": true` v `mesto.json` a `build_html.py`.
 Mapa pak počítá, kolik lidí přišlo, z jakého zařízení a v kolik hodin, co si prohlížejí, na co klikají a co hledají,
 a součty jedné návštěvy pošle při odchodu na `/api/stat`. Neukládá cookies, ID návštěvníka ani IP adresu.

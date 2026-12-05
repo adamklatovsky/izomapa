@@ -159,6 +159,7 @@
     "stoji_na_konecne_odjezd_za_value0_min": " · stojí na konečné, odjezd za {value0} min",
     "dalsi_zastavka_value0": " · další zastávka {value0}",
     "ted": "teď",
+    "za_value0_min": "za {value0} min",
     "zastavka_value0": "Zastávka {value0}",
     "odjezdy_podle_jizdniho_radu_bez_zpozdeni": "Odjezdy podle jízdního řádu, bez zpoždění.",
     "v_pristi_hodine_odtud_podle_jizdniho_radu_nic_nejede": "V příští hodině odtud podle jízdního řádu nic nejede.",
@@ -213,7 +214,10 @@
     "bunkr": "bunkr",
     "chatka": "chatka",
     "přístřešek pro auta": "přístřešek pro auta",
-    "building": "building"
+    "building": "building",
+    "budova": "budova",
+    "dominanta": "dominanta",
+    "yes": "budova"
   },
   "search": {
     "místo": "místo",

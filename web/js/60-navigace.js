@@ -43,7 +43,7 @@
       b.append(s1, s2); b.addEventListener('click', () => pick(r)); li.appendChild(b); ul.appendChild(li);
     });
   }
-  function pick(r) { st('s', ['místo', 'ulice', 'soused'].includes(r.kind) ? r.label : r.kind);   // adresy jen jako druh, ne konkrétní dům
+  function pick(r) { st('s', ['místo', 'ulice', 'soused'].includes(r.kind) ? `name:${r.label}` : `kind:${r.kind}`);   // adresy jen jako druh, ne konkrétní dům
     r.go(); $('q').value = r.label; res = []; cur = -1; renderResults(); }
   $('qClear').addEventListener('click', () => { const q = $('q'); q.value = ''; q.dispatchEvent(new Event('input')); q.focus(); });   // křížek v poli
   $('q').addEventListener('input', (e) => {
@@ -54,7 +54,8 @@
     const pool = index.filter((r) => shown(r.k)), seenL = new Set();
     const starts = pool.filter((r) => r.n.startsWith(q)), inside = pool.filter((r) => !r.n.startsWith(q) && r.n.includes(q));
     const order = { 'místo': 0, soused: 0.2, 'zastávka': 0.5, budova: 1, ulice: 2, adresa: 3 };
-    res = [...starts, ...inside].filter((r) => !seenL.has(r.kind + r.label) && seenL.add(r.kind + r.label)).sort((a, b) => (a.n.startsWith(q) === b.n.startsWith(q) ? order[a.kind] - order[b.kind] : 0)).slice(0, 8);
+    res = [...starts, ...inside].filter((r) => !seenL.has(r.kind + r.label) && seenL.add(r.kind + r.label)).sort((a, b) =>
+      Number(b.n.startsWith(q)) - Number(a.n.startsWith(q)) || (order[a.kind] ?? 4) - (order[b.kind] ?? 4) || a.label.localeCompare(b.label, LANG)).slice(0, 8);
     renderResults();
   });
   $('q').addEventListener('keydown', (e) => {

@@ -159,6 +159,7 @@
     "stoji_na_konecne_odjezd_za_value0_min": " · na poslednjem stajalištu, polazak za {value0} min",
     "dalsi_zastavka_value0": " · sledeće stajalište: {value0}",
     "ted": "sada",
+    "za_value0_min": "za {value0} min",
     "zastavka_value0": "Stajalište: {value0}",
     "odjezdy_podle_jizdniho_radu_bez_zpozdeni": "Polasci prema redu vožnje, bez uračunatih kašnjenja.",
     "v_pristi_hodine_odtud_podle_jizdniho_radu_nic_nejede": "Prema redu vožnje nema polazaka sa ovog stajališta u narednih sat vremena.",
@@ -213,7 +214,10 @@
     "bunkr": "bunker",
     "chatka": "koliba",
     "přístřešek pro auta": "nadstrešnica za automobile",
-    "building": "zgrada"
+    "building": "zgrada",
+    "budova": "zgrada",
+    "dominanta": "znamenitost",
+    "yes": "zgrada"
   },
   "search": {
     "místo": "mesto",

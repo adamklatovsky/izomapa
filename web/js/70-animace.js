@@ -446,7 +446,7 @@
   }
   function showStop(s) {
     const hm = (dt) => { const p = pragueNow(), v = Math.round((p.s + dt) / 60) % 1440; return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; };
-    const za = (dt) => (dt < 60 ? translateUI('ted') : `za ${Math.round(dt / 60)} min`);
+    const za = (dt) => (dt < 60 ? translateUI('ted') : translateUI('za_value0_min', {value0: Math.round(dt / 60)}));
     const groups = new Map();
     for (const [dt, t] of stopDepartures(s.n)) {
       const [line, typ] = MHD.routes[t[0]], key = `${translateUI(typ === 0 ? 'tramvaj' : 'autobus')} ${line} → ${MHD.names[t[5]]}`;

@@ -159,6 +159,7 @@
     "stoji_na_konecne_odjezd_za_value0_min": " · an der Endhaltestelle, Abfahrt in {value0} Min.",
     "dalsi_zastavka_value0": " · nächste Haltestelle {value0}",
     "ted": "jetzt",
+    "za_value0_min": "in {value0} Min.",
     "zastavka_value0": "Haltestelle {value0}",
     "odjezdy_podle_jizdniho_radu_bez_zpozdeni": "Abfahrten laut Fahrplan, ohne Verspätungen.",
     "v_pristi_hodine_odtud_podle_jizdniho_radu_nic_nejede": "In der nächsten Stunde sind hier keine Abfahrten vorgesehen.",
@@ -213,7 +214,10 @@
     "bunkr": "Bunker",
     "chatka": "Hütte",
     "přístřešek pro auta": "Carport",
-    "building": "Gebäude"
+    "building": "Gebäude",
+    "budova": "Gebäude",
+    "dominanta": "Wahrzeichen",
+    "yes": "Gebäude"
   },
   "search": {
     "místo": "Ort",

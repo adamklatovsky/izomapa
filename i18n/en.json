@@ -159,6 +159,7 @@
     "stoji_na_konecne_odjezd_za_value0_min": " · at the terminus, departing in {value0} min",
     "dalsi_zastavka_value0": " · next stop {value0}",
     "ted": "now",
+    "za_value0_min": "in {value0} min",
     "zastavka_value0": "Stop {value0}",
     "odjezdy_podle_jizdniho_radu_bez_zpozdeni": "Scheduled departures, without delays.",
     "v_pristi_hodine_odtud_podle_jizdniho_radu_nic_nejede": "No departures are scheduled from here in the next hour.",
@@ -213,7 +214,10 @@
     "bunkr": "bunker",
     "chatka": "cabin",
     "přístřešek pro auta": "carport",
-    "building": "building"
+    "building": "building",
+    "budova": "building",
+    "dominanta": "landmark",
+    "yes": "building"
   },
   "search": {
     "místo": "place",

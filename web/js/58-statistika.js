@@ -3,16 +3,43 @@
   $('statNote').hidden = !{{STATISTIKA}};
   var STAT = { d: {}, act: Date.now(), sec: 0, bucket: null, off: !{{STATISTIKA}} || /heat/.test(location.hash) || navigator.webdriver };
   function st(t, k, n = 1) { if (!STAT || STAT.off || !k) return; const o = STAT.d[t] || (STAT.d[t] = {}); k = String(k).slice(0, 80); o[k] = (o[k] || 0) + n; }
+  const statHour = (date) => String(Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Prague' }).format(date)));
+  const statActionKey = (b) => b.dataset.s || b.dataset.w || (b.dataset.wip !== undefined ? `wip:${b.dataset.wip}` : '') || b.id || b.getAttribute('aria-label') || b.title || b.textContent.trim();
+  const STAT_ACTIONS = {
+    help: 'napoveda_a_o_projektu', menu: 'menu', qClear: 'vymazat_hledani', fold: 'zasunout_panel',
+    zin: 'priblizit', zout: 'oddalit', home: HOME_VIEW && !HOME_ALL ? 'vychozi_pohled' : 'cela_mapa',
+    share: 'sdilet_tento_pohled', mShare: 'sdilet_tento_pohled', mTime: 'denni_doba',
+    realTime: 'podle_skutecneho_casu', realWeather: 'podle_skutecneho_pocasi',
+    'l-labels': 'popisky', 'l-traffic': 'doprava', 'l-people': 'lide', 'l-pluhy': 'sypace_rsd_zive',
+    'l-smoke': 'kour_z_nbsp_kominu', 'l-xmas': 'vanocni_vyzdoba', 'l-hover': 'zvyraznit_budovy',
+    followStop: 'prestat_sledovat', cardClose: 'zavrit', helpClose: 'zavrit', plochaClose: 'zavrit',
+    plochaBtn: 'pridat_na_plochu', plochaGo: 'pridat_na_plochu_2', repSubmit: 'odeslat',
+    'wip:0': 'hotovo', 'wip:1': 'vc_rozpracovaneho',
+  };
+  function statLabel(t, k) {
+    // Staré hledání bez značky může obsahovat vlastní název, nepřekládat jako druh.
+    if (t === 's') {
+      if (k.startsWith('name:')) return k.slice(5);
+      if (k.startsWith('kind:')) { const kind = k.slice(5); return Object.hasOwn(I18N.search, kind) ? I18N.search[kind] : kind; }
+      return k;
+    }
+    if (t === 'a' && Object.hasOwn(STAT_ACTIONS, k)) {
+      const key = STAT_ACTIONS[k];
+      return (I18N.html[key] || translateUI(key)).replace(/&nbsp;/g, '\u00a0');
+    }
+    const labels = { spring: 'jaro', summer: 'leto', autumn: 'podzim', winter: 'zima', clear: 'jasno', rain: 'dest', snow: 'snih', fog: 'mlha', 'přes 10 min': 'pres_10_min' };
+    return (t === 'a' || t === 'd') && Object.hasOwn(labels, k) ? translateUI(labels[k]) : k;
+  }
   if (!STAT.off) {
     st('n', isMobile() ? 'mobil' : 'počítač');
-    st('h', new Intl.DateTimeFormat(LANG, { hour: 'numeric', timeZone: 'Europe/Prague' }).format(new Date()));
+    st('h', statHour(new Date()));
     try { const r = document.referrer && new URL(document.referrer).hostname; if (r && r !== location.hostname) st('r', r.replace(/^www\./, '')); } catch {}
     for (const ev of ['pointerdown', 'keydown', 'wheel']) addEventListener(ev, () => { STAT.act = Date.now(); }, { capture: true, passive: true });
-    // kliknutí na tlačítka ovládání (období, počasí, vrstvy, nápověda, sdílení) podle jejich popisu
+    // Ovládání podle stálých ID; popisy se překládají až v souhrnu.
     addEventListener('click', (e) => {
       const b = e.target.closest?.('button, [role=button], input[type=checkbox]');
       if (!b || b.closest('#places, #results')) return;      // místa a hledání se počítají zvlášť
-      st('a', b.dataset.s || b.dataset.w || b.getAttribute('aria-label') || b.title || b.id || b.textContent.trim());
+      st('a', statActionKey(b));
     }, { capture: true, passive: true });
     const BUCKETS = [[30, '0–30 s'], [120, '30 s–2 min'], [600, '2–10 min'], [Infinity, 'přes 10 min']];
     const flush = () => {
@@ -84,7 +111,6 @@
     // hodiny jako sloupce 0–23
     const H = S.sum.h || {}, hmax = Math.max(1, ...Object.values(H)), hod = E('div', 'heat-hodiny');
     for (let i = 0; i < 24; i++) { const s = E('i'); s.style.height = `${Math.round((H[i] || 0) / hmax * 100)}%`; s.title = `${i}:00 – ${H[i] || 0}×`; hod.append(s); }
-    const LABELS = { spring: translateUI('jaro'), summer: translateUI('leto'), autumn: translateUI('podzim'), winter: translateUI('zima'), clear: translateUI('jasno'), rain: translateUI('dest'), snow: translateUI('snih'), fog: translateUI('mlha'), mTime: translateUI('denni_doba'), menu: translateUI('menu'), ...I18N.search, 'přes 10 min': translateUI('pres_10_min') };
     const NAZ = { a: translateUI('ovladani'), b: translateUI('budovy_a_mista'), s: translateUI('hledani'), r: translateUI('odkud_prisli'), d: translateUI('delka_navstevy') };
     telo.append(obdobi, heat, kpi, E('h3', '', translateUI('kdy_chodi_hodina')), hod);
     for (const [t, nz] of Object.entries(NAZ)) {
@@ -92,7 +118,7 @@
       if (!top.length) continue;
       const det = E('details'), ul = E('ul', 'heat-pruhy'), m = top[0][1]; det.open = t === 'a' || t === 'b';
       det.append(E('summary', '', nz));
-      for (const [k, n] of top) { const li = E('li'); li.style.setProperty('--w', `${n / m * 100}%`); li.append(E('span', '', (t === 'a' || t === 'd') && Object.hasOwn(LABELS, k) ? LABELS[k] : k), E('b', '', n)); ul.append(li); }
+      for (const [k, n] of top) { const li = E('li'); li.style.setProperty('--w', `${n / m * 100}%`); li.append(E('span', '', statLabel(t, k)), E('b', '', n)); ul.append(li); }
       det.append(ul); telo.append(det);
     }
     if (isMobile()) sbal.click();

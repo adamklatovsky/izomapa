@@ -17,7 +17,25 @@ from i18n import LANGUAGES, city_texts, dictionary, language, localize_template
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@contextlib.contextmanager
+def chdir(path):
+    previous = Path.cwd()
+    os.chdir(path)
+    try:
+        yield
+    finally:
+        os.chdir(previous)
+
+
 class TranslationTest(unittest.TestCase):
+    def test_chdir_restores_directory_on_exception(self):
+        previous = Path.cwd()
+        with tempfile.TemporaryDirectory(dir=ROOT) as td:
+            with self.assertRaisesRegex(RuntimeError, 'test'), chdir(td):
+                self.assertEqual(Path.cwd(), Path(td).resolve())
+                raise RuntimeError('test')
+            self.assertEqual(Path.cwd(), previous)
+
     def test_language_validation(self):
         self.assertEqual(language({}), 'cs')
         for lang in ('cs', 'sr-Latn', 'en', 'de'):
@@ -77,7 +95,7 @@ class TranslationTest(unittest.TestCase):
             with self.subTest(lang=lang), tempfile.TemporaryDirectory(dir=ROOT) as td:
                 args = ['novy_mesto.py', 'Chrastava', '--bbox', '50.80,14.95,50.82,14.97']
                 if lang is not None: args += ['--jazyk', lang]
-                with contextlib.chdir(td), patch.object(sys, 'argv', args), patch('urllib.request.urlopen', side_effect=lambda *a, **k: io.BytesIO(image.getvalue())) as network, contextlib.redirect_stdout(io.StringIO()):
+                with chdir(td), patch.object(sys, 'argv', args), patch('urllib.request.urlopen', side_effect=lambda *a, **k: io.BytesIO(image.getvalue())) as network, contextlib.redirect_stdout(io.StringIO()):
                     if lang == 'unsupported':
                         with self.assertRaisesRegex(SystemExit, 'Nepodporovaný jazyk'):
                             runpy.run_path(str(ROOT/'novy_mesto.py'), run_name='__main__')
@@ -97,7 +115,7 @@ class TranslationTest(unittest.TestCase):
                 self.assertIn([0, 0], config['ctverce'])
 
     def test_city_cli_missing_language(self):
-        with tempfile.TemporaryDirectory(dir=ROOT) as td, contextlib.chdir(td), patch.object(sys, 'argv', ['novy_mesto.py', 'Chrastava', '--jazyk']), patch('urllib.request.urlopen') as network:
+        with tempfile.TemporaryDirectory(dir=ROOT) as td, chdir(td), patch.object(sys, 'argv', ['novy_mesto.py', 'Chrastava', '--jazyk']), patch('urllib.request.urlopen') as network:
             with self.assertRaisesRegex(SystemExit, '--jazyk vyžaduje hodnotu cs, sr-Latn, en nebo de'):
                 runpy.run_path(str(ROOT/'novy_mesto.py'), run_name='__main__')
             network.assert_not_called()
