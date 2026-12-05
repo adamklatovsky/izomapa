@@ -51,6 +51,12 @@ Bez AI to jde taky:
 npm run nahled                      # náhled na http://localhost:8000
 ```
 
+Render, náhledy památek a měření výkonu používají Chromium z Playwrightu. Když jeho spustitelný soubor chybí,
+automaticky zkusí nainstalovaný Microsoft Edge (kanál `msedge`) a vypíšou upozornění. Ostatní chyby spuštění
+Chromia tím nezakrývají a žádný prohlížeč samy nestahují. Pokud nefunguje ani Edge, nainstalujte Chromium
+příkazem `npx playwright install chromium`. Chromium zůstává doporučené: verze systémového Edge nemusí
+odpovídat verzi prohlížeče ověřené s Playwrightem.
+
 ## Základní, nebo detailní rozlišení
 
 Mapa v prohlížeči není živé 3D, ale předem vykreslené obrázky (dlaždice). Rozlišení určuje, kolik metrů ukazuje jeden
