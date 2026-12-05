@@ -152,7 +152,7 @@
       const el = document.createElement('a'); el.className = 'pin neighbor'; el.href = neighborHref(n);
       if (n.target) el.target = n.target;
       if (el.target === '_blank') el.rel = 'noopener';
-      el.title = n.text || `Přejít na mapu: ${n.name}`;
+      el.title = n.text || translateUI('prejit_na_mapu_value0', {value0: n.name});
       const ico = document.createElement('span'); ico.className = 'pin-ico'; ico.textContent = '↗'; el.append(ico, ' ' + n.name);
       const upd = () => { el.href = neighborHref(n); };
       el.addEventListener('pointerenter', upd);
@@ -264,7 +264,7 @@
     const d = smooth(0.35, 0.95, t);
     const mix = (a, b) => Math.round(a + (b - a) * d);
     $('map').style.background = $('osd').style.background = `rgb(${mix(27 + warm * 30, 9)},${mix(35 + warm * 12, 12)},${mix(51, 24)})`;
-    $('mTime').textContent = t < 0.25 ? 'Den' : t < 0.7 ? 'Soumrak' : 'Noc';
+    $('mTime').textContent = t < 0.25 ? translateUI('den') : t < 0.7 ? translateUI('soumrak') : translateUI('noc');
   }
   function applyVisibility() {
     for (const l of LAYERS) if (l.day) l.day.setOpacity(layerOpacity(l));
@@ -312,7 +312,7 @@
     if (w === 'snow' && !snowAllowed()) w = 'clear';
     state.weather = w;
     const sb = document.querySelector('[data-w="snow"]');
-    sb.disabled = !snowAllowed(); sb.title = snowAllowed() ? '' : 'Sníh jen na podzim a v zimě';
+    sb.disabled = !snowAllowed(); sb.title = snowAllowed() ? '' : translateUI('snih_jen_na_podzim_a_v_zime');
     document.querySelectorAll('[data-w]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.w === w)));
   }
   document.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.s !== state.season) $('realWeather').checked = false; setSeason(b.dataset.s); }));

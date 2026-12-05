@@ -1,5 +1,38 @@
 # izomapa
 
+## Jazyk rozhraní (čeština / srbská latinka / angličtina / němčina)
+
+Jazyk se vybírá **při sestavení**, ne přepínačem pro návštěvníky. V `mesto.json` nastavte `"jazyk": "sr-Latn"`
+pro srbskou latinku, `"jazyk": "en"` pro angličtinu, `"jazyk": "de"` pro němčinu nebo `"jazyk": "cs"` pro češtinu.
+Bez této volby zůstává čeština, stejně jako v původní šabloně.
+Jiné hodnoty jsou chybou. Překládá se ovládání, nápověda, karty budov, hledání, statistiky a zprávy hlášení.
+Jazyk se propíše i do HTML, manifestu, Open Graph a strukturovaných metadat. Obce v `obce/*.json` jazyk dědí;
+vlastním `jazyk` jej mohou změnit (jejich stránka dostane odpovídající vlastní manifest).
+
+Nové město založte např. `python novy_mesto.py "Chrastava" --jazyk sr-Latn` (Python z `.venv`).
+Stejně lze použít `--jazyk en`, `--jazyk de` nebo `--jazyk cs`.
+Volba se uloží do konfigurace a nastaví výchozí `titulek`, `h1`, `podtitul` a `popis`. Bez `--jazyk` jsou česky.
+Texty v **existujícím** `mesto.json` přeložte zvlášť: pouhá změna jazyka je nepřepisuje.
+Názvy míst, adresy, vlastní příběhy, geografická data, interní třídy budov a texty samostatných doplňků zůstávají původní.
+Kredit autora a odkazy na zdroje dat zůstávají zachované. Překlad rozhraní nemění dostupnost geografických dat.
+
+Po aktualizaci obnovte HTML, bez stahování dat nebo nového renderu:
+
+```powershell
+$env:PYTHONUTF8 = '1'
+.\.venv\Scripts\python.exe .\build_html.py
+```
+
+Hlášení používají stávající chybové kódy serveru; překládá je klient podle jazyka sestavené stránky, takže server
+kvůli jazyku není potřeba znovu nasazovat. Neznámá chyba dostane obecnou zprávu ve vybraném jazyce.
+
+Slovníky jsou v `i18n/cs.json`, `i18n/sr-Latn.json`, `i18n/en.json` a `i18n/de.json`, načítá je `i18n.py`.
+Angličtina používá britskou lokalizaci (`en_GB`), němčina německou (`de_DE`). Šablona používá explicitní
+`{{i18n:klíč}}`, JavaScript `translateUI('klíč', {parametr: hodnota})`; klient dostane jen vybraný slovník.
+Při úpravě udržujte stejné klíče a parametry ve všech čtyřech jazycích (české `city.adjective` navíc používá gramatický rod).
+HTML texty mohou obsahovat entity a stávající `{{MESTO}}` apod.; lokalizují se **před** vložením dat města.
+Nikdy nenahrazujte texty plošně ve vygenerované stránce ani v datech.
+
 Izometrická pixel-art mapa českého města z otevřených dat, ve stylu SimCity 2000. Celé město s budovami, výškami
 změřenými laserem, lesy, poli, ročními obdobími, nocí, počasím a MHD podle jízdních řádů.
 
@@ -266,6 +299,11 @@ Starší verze bez `SALT` fungovala s výchozí solí z kódu: po aktualizaci ho
 Turnstile přes `TURNSTILE_SECRET`, ale formulář v mapě zatím token neposílá, takže ho nezapínejte).
 
 ### Anonymní statistika návštěv (volitelné)
+
+Jazyk rozhraní nemění ukládané hodiny ani ID ovládání; souhrn je překládá až při zobrazení.
+Hodiny jsou vždy 0–23 v časové zóně Europe/Prague. Nové volby hledání rozlišují druh (`kind:`)
+a vlastní název (`name:`), aby se názvy míst nikdy nepřekládaly. Starší souhrny hledání bez značky
+se zobrazují beze změny, protože u nich nelze bezpečně odlišit název od druhu.
 
 Na stejném serveru jde zapnout i souhrnnou statistiku: `"statistika": true` v `mesto.json` a `build_html.py`.
 Mapa pak počítá, kolik lidí přišlo, z jakého zařízení a v kolik hodin, co si prohlížejí, na co klikají a co hledají,

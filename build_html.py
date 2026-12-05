@@ -5,6 +5,7 @@ from urllib.parse import urljoin
 from PIL import Image
 import geo
 from geo import MESTO
+from i18n import dictionary, language, script_json
 
 # texty stránky (vyrábí je novy_mesto.py); bez nich by build skončil holým KeyError
 _chybi = [k for k in ('nazev', 'titulek', 'popis', 'podtitul') if k not in MESTO] + ([] if isinstance(MESTO.get('h1'), list) and len(MESTO['h1']) >= 2 else ['h1'])
@@ -41,10 +42,10 @@ def og_obrazek(out='site/og.jpg', W=1200, H=630, dolu=None, latlon=None):
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web'))
 import sestav
-SABLONA = sestav.app('web')   # šablona web/app.html s vloženými web/css/*.css a web/js/*.js (ze složky města)
+language(MESTO)
 
 
-def ikony_a_manifest(M):
+def ikony_a_manifest(M, manifest='manifest.webmanifest', start_url='./'):
     """ikona (izometrická kostka), ikony pro přidání na plochu a manifest: mapu jde přidat na plochu jako aplikaci"""
     from PIL import ImageDraw
     os.makedirs('site', exist_ok=True)
@@ -62,15 +63,21 @@ def ikony_a_manifest(M):
     for size, maskable, out in [(180, False, 'apple-touch-icon.png'), (192, False, 'icon-192.png'), (512, False, 'icon-512.png'),
                                 (192, True, 'icon-maskable-192.png'), (512, True, 'icon-maskable-512.png')]:
         if not os.path.exists(f'site/{out}'): ikona(size, maskable, f'site/{out}')
-    json.dump({'name': M['titulek'], 'short_name': M['nazev'], 'description': M['popis'], 'lang': 'cs', 'start_url': './', 'scope': './',
+    json.dump({'name': M['titulek'], 'short_name': M['nazev'], 'description': M['popis'], 'lang': language(M), 'start_url': start_url, 'scope': './',
                'display': 'standalone', 'orientation': 'any', 'background_color': '#1b2333', 'theme_color': '#1b2333',
                'icons': [{'src': f'icon-{s}.png', 'sizes': f'{s}x{s}', 'type': 'image/png'} for s in (192, 512)]
                         + [{'src': f'icon-maskable-{s}.png', 'sizes': f'{s}x{s}', 'type': 'image/png', 'purpose': 'maskable'} for s in (192, 512)]},
-              open('site/manifest.webmanifest', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+              open(f'site/{manifest}', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 E = lambda t: html.escape(t or '', quote=True)
 
 
 def postav_stranku(M, html_out='site/index.html', og_cesta='og.jpg', je_obec=False, page_url=None):
+    lang = language(M)
+    translations = dictionary(lang)
+    sources = translations['sources']
+    manifest = os.path.splitext(os.path.basename(html_out))[0] + '.webmanifest' if je_obec else 'manifest.webmanifest'
+    if je_obec:
+        ikony_a_manifest(M, manifest, './' + os.path.basename(html_out))
     site_url = (M.get('url') or '').rstrip('/')          # plná adresa webu (kvůli og:image a sitemap); prázdné = bez nich
     page_url = page_url or (site_url + '/' if site_url else '')
     obrazek_url = urljoin(site_url + '/', og_cesta) if site_url else ''
@@ -96,50 +103,49 @@ def postav_stranku(M, html_out='site/index.html', og_cesta='og.jpg', je_obec=Fal
         'KLUZISTE': json.dumps(M.get('kluziste') or []),
         'STANKY': json.dumps(M.get('vanocni_stanky') or []),
         'VANOCE': json.dumps(M.get('vanoce') or None),                 # termín vánoční vrstvy {"od": "11-11", "do": "01-06"} (assets/vanoce.json)
-        'OBEC': json.dumps(M.get('nazev') if je_obec else None, ensure_ascii=False),
+        'OBEC': script_json(M.get('nazev') if je_obec else None),
         'VLAK': json.dumps({'vychozi': (M.get('vlak') or {}).get('vychozi', 'regionova') if isinstance(M.get('vlak'), dict) else M.get('vlak', 'regionova'), 'linky': M['vlak'].get('linky', {}) if isinstance(M.get('vlak'), dict) else {}}),
-        'DOPRAVA_ZDROJ': ', intenzity dopravy © <a href="https://www.rsd.cz/silnice-a-dalnice/scitani-dopravy" target="_blank" rel="noopener">ŘSD ČR</a> (Celostátní sčítání dopravy)' if M.get('doprava') else '',
-        'RUIAN_ZDROJ': ', typy budov z RÚIAN' if os.path.exists('assets/ruian_budovy.json') else '',
-        'VITR_ZDROJ': ', ' + ('počasí a vítr' if M.get('pocasi') and M.get('vitr') else 'počasí' if M.get('pocasi') else 'vítr') + ' © <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)' if M.get('vitr') or M.get('pocasi') else '',
+        'DOPRAVA_ZDROJ': sources['traffic'] if M.get('doprava') else '',
+        'RUIAN_ZDROJ': sources['ruian'] if os.path.exists('assets/ruian_budovy.json') else '',
+        'VITR_ZDROJ': ', ' + sources['weather_wind' if M.get('pocasi') and M.get('vitr') else 'weather' if M.get('pocasi') else 'wind'] + ' © <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)' if M.get('vitr') or M.get('pocasi') else '',
         # další zdroje dat města (mesto.json "dalsi_zdroje": [{"text": "…", "url": "…"}]), např. pasporty a technická mapa města
         # odkaz jen http(s) (javascript: apod. zůstane holým textem), bez "text" se ukáže adresa
         'DALSI_ZDROJE': ''.join(f', <a href="{E(z["url"])}" target="_blank" rel="noopener">{E(z.get("text") or z["url"])}</a>'
                                 if re.match(r'https?://', z.get('url') or '', re.I) else f', {E(z.get("text") or z.get("url"))}'
                                 for z in ({'text': z} if isinstance(z, str) else z or {} for z in (M.get('dalsi_zdroje') or []))
                                 if z.get('text') or z.get('url')),
-        'PLUHY_ZDROJ': ', sypače zimní údržby © <a href="https://udrzba.rsd.cz/" target="_blank" rel="noopener">ŘSD ČR</a>' if M.get('pluhy', False) else '',
-        'LETADLA_ZDROJ': ', letadla © <a href="https://adsb.lol/" target="_blank" rel="noopener">adsb.lol</a> (ODbL)' if M.get('letadla', False) else '',
+        'PLUHY_ZDROJ': sources['plows'] if M.get('pluhy', False) else '',
+        'LETADLA_ZDROJ': sources['planes'] if M.get('letadla', False) else '',
         'MHD_ZDROJ': ('' if not (mhd.get('gtfs') and mhd.get('zdroj')) else
-                      f', jízdní řády MHD © <a href="{E(mhd["zdroj_url"])}" target="_blank" rel="noopener">{E(mhd["zdroj"])}</a>'
-                      if re.match(r'https?://', mhd.get('zdroj_url') or '', re.I) else f', jízdní řády MHD © {E(mhd["zdroj"])}'),
+                      sources['transit_link'].format(url=E(mhd['zdroj_url']), name=E(mhd['zdroj']))
+                      if re.match(r'https?://', mhd.get('zdroj_url') or '', re.I) else sources['transit'].format(name=E(mhd['zdroj']))),
     }
-    app = re.sub(r'\{\{(\w+)\}\}', lambda m: fill[m.group(1)], SABLONA)
+    app = re.sub(r'\{\{(\w+)\}\}', lambda m: fill[m.group(1)], sestav.app('web', lang))
     og = f'''<meta property="og:image" content="{E(obrazek_url)}">
 <meta property="og:url" content="{E(page_url)}">
 <link rel="canonical" href="{E(page_url)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{E(obrazek_url)}">
 ''' if site_url else ''
-    LD = json.dumps({'@context': 'https://schema.org', '@type': 'WebApplication', 'name': M['titulek'], 'description': M['popis'],
-                     'inLanguage': 'cs', 'applicationCategory': 'TravelApplication', 'operatingSystem': 'Web',
+    LD = script_json({'@context': 'https://schema.org', '@type': 'WebApplication', 'name': M['titulek'], 'description': M['popis'],
+                     'inLanguage': lang, 'applicationCategory': 'TravelApplication', 'operatingSystem': 'Web',
                      'spatialCoverage': {'@type': 'Place', 'name': M['nazev']},
-                     'isBasedOn': ['https://www.openstreetmap.org/', 'https://overturemaps.org/', 'https://geoportal.cuzk.cz/']},
-                    ensure_ascii=False)
+                     'isBasedOn': ['https://www.openstreetmap.org/', 'https://overturemaps.org/', 'https://geoportal.cuzk.cz/']})
     head = f'''<!doctype html>
-<html lang="cs">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1b2333">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="{manifest}">
 <meta name="apple-mobile-web-app-title" content="{E(M['nazev'])}">
 <meta property="og:title" content="{E(M['titulek'])}">
 <meta property="og:description" content="{E(M['popis'])}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{E(M['titulek'])}">
-<meta property="og:locale" content="cs_CZ">
+<meta property="og:locale" content="{translations['locale']}">
 {og}<script type="application/ld+json">{LD}</script>
 <style>:root{{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}}body{{margin:0;font:14px system-ui}}[hidden]{{display:none!important}}</style>
 '''

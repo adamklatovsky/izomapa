@@ -164,8 +164,11 @@
     if (PLANES.follow) {
       if (MHD.follow !== null) MHD.follow = null;
       $('follow').hidden = false;
-      const b = document.createElement('b'); b.textContent = `✈️ Let ${p.callsign}`;
-      $('followTxt').replaceChildren(b, ` · ${p.name || p.model || (p.cat === 'jet' ? 'Dopravní letadlo' : 'Sportovní letadlo')} · Výška: ${Math.round(p.alt)} m (${Math.round(p.alt * 3.2808)} ft) · Rychlost: ${Math.round(p.speed * 3.6)} km/h`);
+      const b = document.createElement('b'); b.textContent = '✈️ ' + translateUI('let_callsign', { callsign: p.callsign });
+      $('followTxt').replaceChildren(b, translateUI('name_vyska_alt_m_feet_ft_rychlost_speed_km_h', {
+        name: p.name || p.model || translateUI(p.cat === 'jet' ? 'dopravni_letadlo' : 'sportovni_letadlo'),
+        alt: Math.round(p.alt), feet: Math.round(p.alt * 3.2808), speed: Math.round(p.speed * 3.6),
+      }));
       closeCard();
     } else {
       $('follow').hidden = true;

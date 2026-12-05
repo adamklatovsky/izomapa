@@ -401,11 +401,11 @@
   }
   function mhdFollowText() {
     const i = MHD.follow, a = MHD.act.find((q) => q[0] === i);
-    if (!a) { $('followTxt').textContent = 'Spoj dojel do cílové zastávky.'; MHD.follow = null; setTimeout(() => { if (MHD.follow === null) $('follow').hidden = true; }, 4000); return; }
+    if (!a) { $('followTxt').textContent = translateUI('spoj_dojel_do_cilove_zastavky'); MHD.follow = null; setTimeout(() => { if (MHD.follow === null) $('follow').hidden = true; }, 4000); return; }
     const t = MHD.trips[i], [line, typ] = MHD.routes[t[0]], z = t[6]; let next = '';
     for (let k = 0; k < z.length; k += 2) if (z[k + 1] >= a[1]) { next = MHD.names[z[k]]; break; }
-    const b = document.createElement('b'); b.textContent = `${typ === 0 ? 'Tramvaj' : typ === 2 ? 'Vlak' : 'Autobus'} ${line}`;
-    const odj = a[2] ? ` · stojí na konečné, odjezd za ${Math.max(1, Math.round(a[2] / 60))} min` : next ? ` · další zastávka ${next}` : '';
+    const b = document.createElement('b'); b.textContent = `${translateUI(typ === 0 ? 'tramvaj' : typ === 2 ? 'vlak' : 'autobus')} ${line}`;
+    const odj = a[2] ? translateUI('stoji_na_konecne_odjezd_za_value0_min', {value0: Math.max(1, Math.round(a[2] / 60))}) : next ? translateUI('dalsi_zastavka_value0', {value0: next}) : '';
     $('followTxt').replaceChildren(b, ` → ${MHD.names[t[5]]}`, odj);
   }
   $('followStop').addEventListener('click', () => { MHD.follow = null; if (typeof PLANES !== 'undefined') PLANES.follow = null; $('follow').hidden = true; });
@@ -446,15 +446,15 @@
   }
   function showStop(s) {
     const hm = (dt) => { const p = pragueNow(), v = Math.round((p.s + dt) / 60) % 1440; return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; };
-    const za = (dt) => (dt < 60 ? 'teď' : `za ${Math.round(dt / 60)} min`);
+    const za = (dt) => (dt < 60 ? translateUI('ted') : translateUI('za_value0_min', {value0: Math.round(dt / 60)}));
     const groups = new Map();
     for (const [dt, t] of stopDepartures(s.n)) {
-      const [line, typ] = MHD.routes[t[0]], key = `${typ === 0 ? 'Tramvaj' : 'Autobus'} ${line} → ${MHD.names[t[5]]}`;
+      const [line, typ] = MHD.routes[t[0]], key = `${translateUI(typ === 0 ? 'tramvaj' : 'autobus')} ${line} → ${MHD.names[t[5]]}`;
       if (!groups.has(key)) groups.set(key, []);
       if (groups.get(key).length < 3) groups.get(key).push(dt);
     }
     const rows = [...groups.entries()].sort((a, b) => a[1][0] - b[1][0]).slice(0, 10).map(([k, v]) => [k, `${hm(v[0])} (${za(v[0])})` + v.slice(1).map((d) => ', ' + hm(d)).join('')]);
-    showCard({ title: `Zastávka ${MHD.names[s.n]}`, text: rows.length ? 'Odjezdy podle jízdního řádu, bez zpoždění.' : 'V příští hodině odtud podle jízdního řádu nic nejede.',
+    showCard({ title: translateUI('zastavka_value0', {value0: MHD.names[s.n]}), text: rows.length ? translateUI('odjezdy_podle_jizdniho_radu_bez_zpozdeni') : translateUI('v_pristi_hodine_odtud_podle_jizdniho_radu_nic_nejede'),
       rows, lon: s.x / cam.kx + cam.lon0, lat: s.y / cam.ky + cam.lat0 });
   }
   const stopAt = (ix, iy) => {                              // zastávka pod kliknutím (do ~20 px na obrazovce, nejméně 6 m)

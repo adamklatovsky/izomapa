@@ -13,6 +13,10 @@ jiné město. Komunikuj česky, věcně, a před dlouhými kroky řekni, kolik b
    mapy sousední obce). Když ano, řekni to uživateli s odkazem na hotovou mapu a zeptej se, jestli chce pokračovat,
    nebo radši jiné město. Katalog nemusí být úplný, takže když tam město není, prostě pokračuj.
    **Založení:** `.venv/bin/python novy_mesto.py "Název"` (víceslovné nebo nejednoznačné názvy: `--dotaz "Název, okres X"`).
+   **Jazyk rozhraní:** výchozí je čeština; pro srbskou latinku přidej `--jazyk sr-Latn`, pro angličtinu `--jazyk en`,
+   pro němčinu `--jazyk de` (čeština `--jazyk cs`).
+   Uloží `jazyk` a výchozí texty města. Existující mapě mění jazyk `"jazyk"` v `mesto.json` a `build_html.py`,
+   bez nového renderu. Názvy, adresy a vlastní texty nepřekládej automaticky; obce jazyk dědí, nebo nastaví vlastní.
    Vypíše počet čtverců 2,3 × 2,3 km. Řekni uživateli, kolik to je a jak dlouho to potrvá (orientačně: stažení
    10–30 min, render 5–10 min na čtverec na Macu s Apple Silicon). U velkého města nabídni nejdřív centrum:
    `--max 4` (jen 4 čtverce kolem středu). Rozšíření na celé město: znovu `novy_mesto.py … --prepsat` (texty v `mesto.json`

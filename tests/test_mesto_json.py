@@ -68,5 +68,22 @@ class BuildHtmlTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn('jízdní řády MHD © DPMX', page)
 
+    def test_srpska_stranica_i_ocuvani_podaci(self):
+        m = {**VZOR, 'jazyk': 'sr-Latn', 'nazev': 'Prijepolje', 'titulek': 'Izometrijska mapa Prijepolje',
+             'h1': ['Izometrijska mapa', 'Prijepolje'], 'podtitul': 'Prijepolje — otvoreni podaci',
+             'popis': 'Priče o mestima: Čaršija & Šarampov', 'pocasi': True, 'vitr': True, 'letadla': True}
+        r, page = self.postav(m)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for text in ('<html lang="sr-Latn">', '"inLanguage": "sr-Latn"', 'content="sr_RS"',
+                     '>Pretraga</label>', '>Godišnje doba</p>', '>Proleće</button>',
+                     'placeholder="Ulica, adresa ili mesto"', 'aria-label="Podeli ovaj pogled"',
+                     '> Dim iz&nbsp;dimnjaka</label>', '>Prijavi netačnost</summary>',
+                     'vremenske prilike i vetar ©', ', avioni ©',
+                     'Prijepolje — otvoreni podaci', 'Čaršija &amp; Šarampov',
+                     'href="https://github.com/adamklatovsky/izomapa"', 'OpenStreetMap', 'CC BY 4.0'):
+            with self.subTest(text=text): self.assertIn(text, page)
+        for text in ('>Hledat<', '>Roční období<', '>Načítám mapu…<', 'aria-label="Zavřít"'):
+            self.assertNotIn(text, page)
+
 
 if __name__ == '__main__': unittest.main()

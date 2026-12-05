@@ -6,6 +6,7 @@ python novy_mesto.py "Praha 6" --dotaz "Praha 6, Česko"
 python novy_mesto.py "Hradec Králové" --bbox 50.175,15.785,50.245,15.885 --stred 50.20539,15.83009 [--max 1]
                                                  # obdélník místo hranice obce, (0, 0) se středem --stred
 python novy_mesto.py "Chrastava" --detailni      # detailní rozlišení 0,1 m/px (jinak základní 0,2 m/px), viz README
+python novy_mesto.py "Chrastava" --jazyk sr-Latn # jazyk rozhraní a výchozích textů (cs / sr-Latn / en / de, výchozí cs)
 
 Vypíše počet čtverců a odhad velikosti webu pro základní i detailní rozlišení. Rozlišení jde změnit i později
 v mesto.json ("rozliseni": "zakladni" / "detailni"), pak je potřeba přerenderovat celou mapu (./postav.sh render).
@@ -17,6 +18,7 @@ Texty v mesto.json (titulek, popis) si potom uprav ručně, hlavně rod: Izometr
 import io, json, math, re, sys, urllib.parse, urllib.request
 import numpy as np, shapely
 from PIL import Image
+from i18n import city_texts, language
 
 args = sys.argv[1:]
 if not args or args[0].startswith('-'): sys.exit(__doc__)
@@ -24,6 +26,9 @@ NAZEV = args[0]
 import os
 if os.path.exists('mesto.json') and '--prepsat' not in args: sys.exit('mesto.json už existuje (ruční texty a MHD by se ztratily). Pro přepsání přidej --prepsat; starý soubor se uloží jako mesto.json.bak.')
 opt = lambda k, d=None: args[args.index(k) + 1] if k in args else d
+if '--jazyk' in args and args.index('--jazyk') == len(args) - 1:
+    sys.exit('--jazyk vyžaduje hodnotu cs, sr-Latn, en nebo de.')
+JAZYK = language({'jazyk': opt('--jazyk', 'cs')})
 DOTAZ = opt('--dotaz', f'{NAZEV}, Česko')
 MAX = int(opt('--max', 0))
 HALF = 1150.0
@@ -138,13 +143,8 @@ def rod(nazev):
     return 'ý'
 
 
-adj = f'Izometrick{rod(NAZEV)}'
 mesto = {
-    'nazev': NAZEV,
-    'titulek': f'{adj} {NAZEV}',
-    'h1': [adj, NAZEV],
-    'podtitul': f'{NAZEV} z otevřených dat, ve stylu SimCity 2000.',
-    'popis': f'Izometrická pixel-art mapa: {NAZEV} ve stylu SimCity 2000. Roční období, den a noc, počasí a příběhy míst.',
+    **city_texts(NAZEV, JAZYK, rod(NAZEV)),
     'url': '',
     'stred': [round(lon0, 6), round(lat0, 6)],
     'polovina': HALF,

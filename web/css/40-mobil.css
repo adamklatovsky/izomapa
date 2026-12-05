@@ -6,6 +6,7 @@
   .panel { padding: 10px 12px; gap: 12px; max-height: calc(100% - 100px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
   .panel.closed .sub { display: none; }
   h1 { font-size: 1.2rem; }
+  :lang(de) .head h1 { font-size: 1rem; }
   .minimap, .fold { display: none; }
   .izomapa-slot-tabs { left: auto; right: 0; top: calc(env(safe-area-inset-top, 0px) + 84px); align-items: flex-end; }
   .folded .izomapa-slot-tabs { left: auto; }
@@ -23,6 +24,9 @@
     background: var(--panel); border-top: 2px solid var(--edge);
   }
   .mbar .px-btn { min-height: 48px; font-size: .85rem; padding: 4px 2px; }
+  :is(:lang(en), :lang(de)) .mbar { gap: 4px; grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)) repeat(2, minmax(0, .65fr)); }
+  :is(:lang(en), :lang(de)) .mbar .px-btn { min-width: 0; font-size: .75rem; padding-inline: 0; overflow-wrap: anywhere; }
+  :lang(en) .mbar { grid-template-columns: repeat(4, minmax(0, 1fr)) repeat(2, minmax(0, .65fr)); }
   .card {
     left: 0; right: 0; width: auto; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); max-height: 55%;
     border-width: 2px 0 0; box-shadow: 0 -4px 0 rgba(0, 0, 0, .3);

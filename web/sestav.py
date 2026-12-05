@@ -8,18 +8,20 @@ začíná v js/00-zaklad.js a končí v js/90-doplnky-api.js, všechny soubory s
 python3 web/sestav.py [soubor]   celá stránka do souboru (výchozí build/app_cela.html)
 """
 import glob, os, sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from i18n import localize_template
 
 WEB = os.path.dirname(os.path.abspath(__file__))
 
 
-def app(web=WEB):
+def app(web=WEB, jazyk='cs'):
     t = open(os.path.join(web, 'app.html'), encoding='utf-8').read()
     for znacka, slozka, pripona in (('<!-- @css -->\n', 'css', 'css'), ('<!-- @js -->\n', 'js', 'js')):
         assert t.count(znacka) == 1, f'web/app.html: {znacka.strip()} musí být právě jednou'
         soubory = sorted(glob.glob(os.path.join(web, slozka, '*.' + pripona)))
         assert soubory, f'web/{slozka}/ je prázdná'
         t = t.replace(znacka, ''.join(open(f, encoding='utf-8').read() for f in soubory))
-    return t
+    return localize_template(t, jazyk)
 
 
 if __name__ == '__main__':

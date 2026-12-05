@@ -10,6 +10,10 @@ Před dlouhými kroky řekni, kolik budou trvat.
 Kontrolní body, na které se nezapomíná:
 1. Prostředí (`./setup.sh`) a katalog https://izomapa.fun/mesta/ – je už město hotové?
 2. `novy_mesto.py` → počet čtverců a odhad času; u velkého města nabídni `--max 4`.
+   Jazyk rozhraní: výchozí čeština (`cs`), na přání srbská latinka přes `--jazyk sr-Latn`,
+   angličtina přes `--jazyk en` nebo němčina přes `--jazyk de`.
+   Uloží jazyk i výchozí texty do `mesto.json`; názvy, adresy a vlastní příběhy zůstanou beze změny.
+   Existující mapě změň `jazyk` v `mesto.json` a spusť `build_html.py`, nový render není potřeba.
 3. Zeptej se na rozlišení (základní / detailní), MHD, zvířata, potoky, letadla, sypače a další volby z kroku 3
    v CLAUDE.md. Volby zapiš do
    `mesto.json`, stáda do `assets/upresneni.json` – před stavbou.

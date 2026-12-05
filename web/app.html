@@ -7,10 +7,10 @@
 <!-- @css -->
 </style>
 
-<div id="map" aria-label="Izometrická pixel-art mapa {{MESTO}}"><div id="osd"></div><div id="pluginLayers"></div><canvas id="fx"></canvas></div>
-<div class="loading" id="loading">Načítám mapu…</div>
+<div id="map" aria-label="{{i18n:izometricka_pixel_art_mapa_mesto}}"><div id="osd"></div><div id="pluginLayers"></div><canvas id="fx"></canvas></div>
+<div class="loading" id="loading">{{i18n:nacitam_mapu}}</div>
 
-<button class="fold" id="fold" type="button" aria-controls="panel" aria-expanded="true" aria-label="Zasunout panel" title="Zasunout panel">‹</button>
+<button class="fold" id="fold" type="button" aria-controls="panel" aria-expanded="true" aria-label="{{i18n:zasunout_panel}}" title="{{i18n:zasunout_panel}}">‹</button>
 <div class="izomapa-slot-tabs" id="pluginTabsSlot"></div>
 <aside class="panel" id="panel">
   <div class="head">
@@ -19,140 +19,139 @@
       <p class="sub" id="sub">{{PODTITUL}}</p>
     </div>
     <div class="head-btns">
-      <button class="px-btn help-btn" id="help" type="button" aria-label="Nápověda a o projektu" title="Nápověda a o projektu">?</button>
-      <button class="px-btn menu-btn" id="menu" type="button" aria-expanded="true">Menu</button>
+      <button class="px-btn help-btn" id="help" type="button" aria-label="{{i18n:napoveda_a_o_projektu}}" title="{{i18n:napoveda_a_o_projektu}}">?</button>
+      <button class="px-btn menu-btn" id="menu" type="button" aria-expanded="true">{{i18n:menu}}</button>
     </div>
   </div>
 
   <div class="search">
-    <label class="label" for="q">Hledat</label>
-    <div class="q-wrap"><input id="q" type="search" placeholder="Ulice, adresa nebo místo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button class="q-x" id="qClear" type="button" aria-label="Vymazat hledání" title="Vymazat">×</button></div>
+    <label class="label" for="q">{{i18n:hledat}}</label>
+    <div class="q-wrap"><input id="q" type="search" placeholder="{{i18n:ulice_adresa_nebo_misto}}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button class="q-x" id="qClear" type="button" aria-label="{{i18n:vymazat_hledani}}" title="{{i18n:vymazat}}">×</button></div>
     <ul class="results" id="results"></ul>
   </div>
 
   <div>
-    <p class="label">Zobrazit</p>
+    <p class="label">{{i18n:zobrazit}}</p>
     <div class="chips2" id="wipSel">
-      <button class="px-btn" type="button" data-wip="0">Hotovo</button>
-      <button class="px-btn" type="button" data-wip="1">Vč. rozpracovaného</button>
+      <button class="px-btn" type="button" data-wip="0">{{i18n:hotovo}}</button>
+      <button class="px-btn" type="button" data-wip="1">{{i18n:vc_rozpracovaneho}}</button>
     </div>
   </div>
 
   <div>
-    <p class="label">Roční období</p>
+    <p class="label">{{i18n:rocni_obdobi}}</p>
     <div class="chips4" id="seasons">
-      <button class="px-btn" type="button" data-s="spring">Jaro</button>
-      <button class="px-btn" type="button" data-s="summer">Léto</button>
-      <button class="px-btn" type="button" data-s="autumn">Podzim</button>
-      <button class="px-btn" type="button" data-s="winter">Zima</button>
+      <button class="px-btn" type="button" data-s="spring">{{i18n:jaro}}</button>
+      <button class="px-btn" type="button" data-s="summer">{{i18n:leto}}</button>
+      <button class="px-btn" type="button" data-s="autumn">{{i18n:podzim}}</button>
+      <button class="px-btn" type="button" data-s="winter">{{i18n:zima}}</button>
     </div>
   </div>
 
   <div class="daynight">
-    <label class="label" for="night">Denní doba</label>
+    <label class="label" for="night">{{i18n:denni_doba}}</label>
     <input id="night" type="range" min="0" max="100" value="0">
-    <div class="ends"><span>Den</span><span>Zlatá hodinka</span><span>Noc</span></div>
-    <label class="realtime"><input type="checkbox" id="realTime"> Podle skutečného času</label>
+    <div class="ends"><span>{{i18n:den}}</span><span>{{i18n:zlata_hodinka}}</span><span>{{i18n:noc}}</span></div>
+    <label class="realtime"><input type="checkbox" id="realTime">{{i18n:podle_skutecneho_casu}}</label>
   </div>
 
   <div>
-    <p class="label">Počasí</p>
+    <p class="label">{{i18n:pocasi}}</p>
     <div class="chips4" id="weather">
-      <button class="px-btn" type="button" data-w="clear">Jasno</button>
-      <button class="px-btn" type="button" data-w="rain">Déšť</button>
-      <button class="px-btn" type="button" data-w="snow">Sníh</button>
-      <button class="px-btn" type="button" data-w="fog">Mlha</button>
+      <button class="px-btn" type="button" data-w="clear">{{i18n:jasno}}</button>
+      <button class="px-btn" type="button" data-w="rain">{{i18n:dest}}</button>
+      <button class="px-btn" type="button" data-w="snow">{{i18n:snih}}</button>
+      <button class="px-btn" type="button" data-w="fog">{{i18n:mlha}}</button>
     </div>
-    <label class="realtime" id="realWeatherRow" hidden><input type="checkbox" id="realWeather"> Podle skutečného počasí</label>
+    <label class="realtime" id="realWeatherRow" hidden><input type="checkbox" id="realWeather">{{i18n:podle_skutecneho_pocasi}}</label>
   </div>
 
   <div>
-    <p class="label">Vrstvy</p>
+    <p class="label">{{i18n:vrstvy}}</p>
     <div class="layers">
-      <label><input type="checkbox" id="l-labels" checked> Popisky</label>
-      <label><input type="checkbox" id="l-traffic" checked> Doprava</label>
-      <label><input type="checkbox" id="l-people" checked> Lidé</label>
-      <label id="l-pluhy-w" hidden><input type="checkbox" id="l-pluhy" checked> Sypače ŘSD (živě) <span id="pluhy-n"></span></label>
-      <label><input type="checkbox" id="l-smoke" checked> Kouř z&nbsp;komínů</label>
-      <label hidden><input type="checkbox" id="l-xmas"> Vánoční výzdoba</label>
-      <label><input type="checkbox" id="l-hover" checked> Zvýraznit budovy</label>
+      <label><input type="checkbox" id="l-labels" checked>{{i18n:popisky}}</label>
+      <label><input type="checkbox" id="l-traffic" checked>{{i18n:doprava}}</label>
+      <label><input type="checkbox" id="l-people" checked>{{i18n:lide}}</label>
+      <label id="l-pluhy-w" hidden><input type="checkbox" id="l-pluhy" checked>{{i18n:sypace_rsd_zive}}<span id="pluhy-n"></span></label>
+      <label><input type="checkbox" id="l-smoke" checked>{{i18n:kour_z_nbsp_kominu}}</label>
+      <label hidden><input type="checkbox" id="l-xmas">{{i18n:vanocni_vyzdoba}}</label>
+      <label><input type="checkbox" id="l-hover" checked>{{i18n:zvyraznit_budovy}}</label>
     </div>
   </div>
 
   <details id="placesBox">
-    <summary>Místa a&nbsp;příběhy</summary>
+    <summary>{{i18n:mista_a_nbsp_pribehy}}</summary>
     <ul class="places" id="places"></ul>
   </details>
 
   <details class="about">
-    <summary>O&nbsp;projektu</summary>
-    <p>Mapa vznikla nástrojem <a href="https://github.com/adamklatovsky/izomapa" target="_blank" rel="noopener">izomapa</a> z&nbsp;otevřených dat. Budovy, adresy, silnice, voda a&nbsp;zeleň pochází z&nbsp;Overture Maps (OpenStreetMap), terén z&nbsp;modelu Terrarium, výšky budov, les a&nbsp;pole z&nbsp;dat ČÚZK. Lampy podél ulic, zaparkovaná auta, popelnice, hroby a&nbsp;část stromů v&nbsp;zahradách jsou doplněné podle typu území, nejde o&nbsp;přesné polohy.</p>
-    <p><strong>Co je izometrie?</strong><br>Pohled shora a&nbsp;šikmo bez perspektivy: čáry se do dálky nesbíhají a&nbsp;věci si drží svou skutečnou velikost bez ohledu na to, jak daleko jsou od pozorovatele. Dům na kraji mapy je stejně velký jako ten uprostřed. Tenhle styl si pamatuje každý, kdo koncem 90. let trávil hodiny u&nbsp;SimCity a&nbsp;podobných budovatelských her.</p>
+    <summary>{{i18n:o_nbsp_projektu}}</summary>
+    <p>{{i18n:mapa_vznikla_nastrojem}}<a href="https://github.com/adamklatovsky/izomapa" target="_blank" rel="noopener">izomapa</a>{{i18n:z_nbsp_otevrenych_dat_budovy_adresy_silnice_voda_a_nbsp_zelen_poc}}</p>
+    <p><strong>{{i18n:co_je_izometrie}}</strong><br>{{i18n:pohled_shora_a_nbsp_sikmo_bez_perspektivy_cary_se_do_dalky_nesbih}}</p>
   </details>
 </aside>
 
-<div class="follow" id="follow" hidden aria-live="polite"><span id="followTxt"></span><button class="px-btn" id="followStop" type="button" aria-label="Přestat sledovat">×</button></div>
+<div class="follow" id="follow" hidden aria-live="polite"><span id="followTxt"></span><button class="px-btn" id="followStop" type="button" aria-label="{{i18n:prestat_sledovat}}">×</button></div>
 <section class="card" id="card" hidden aria-live="polite">
   <div class="grab" id="grab" aria-hidden="true"></div>
-  <button class="px-btn close" id="cardClose" type="button" aria-label="Zavřít">×</button>
+  <button class="px-btn close" id="cardClose" type="button" aria-label="{{i18n:zavrit}}">×</button>
   <h2 id="cardTitle"></h2>
   <p id="cardText" hidden></p>
   <dl id="cardDl"></dl>
   <div class="links" id="cardLinks"></div>
   <details class="report" id="report" hidden>
-    <summary>Nahlásit nepřesnost</summary>
+    <summary>{{i18n:nahlasit_nepresnost}}</summary>
     <form id="reportForm">
-      <textarea id="repNote" aria-label="Co tu nesedí se skutečností" rows="3" maxlength="500" required placeholder="Co tu nesedí se skutečností?"></textarea>
-      <button class="px-btn" type="submit">Odeslat</button>
+      <textarea id="repNote" aria-label="{{i18n:co_tu_nesedi_se_skutecnosti}}" rows="3" maxlength="500" required placeholder="{{i18n:co_tu_nesedi_se_skutecnosti_2}}"></textarea>
+      <button class="px-btn" id="repSubmit" type="submit">{{i18n:odeslat}}</button>
       <span id="repMsg" role="status"></span>
     </form>
   </details>
 </section>
 
 <div class="minimap" id="minimap">
-  <canvas id="mini" width="220" height="128" aria-label="Minimapa: kliknutím přesunete pohled"></canvas>
+  <canvas id="mini" width="220" height="128" aria-label="{{i18n:minimapa_kliknutim_presunete_pohled}}"></canvas>
   <div class="scale" id="scale">1&nbsp;px = 20&nbsp;cm</div>
 </div>
 <div class="controls">
-  <button class="px-btn" id="zin" type="button" title="Přiblížit" aria-label="Přiblížit">+</button>
-  <button class="px-btn" id="zout" type="button" title="Oddálit" aria-label="Oddálit">−</button>
-  <button class="px-btn" id="home" type="button" title="Celá mapa" aria-label="Celá mapa">⌂</button>
-  <button class="px-btn" id="share" type="button" title="Sdílet tento pohled" aria-label="Sdílet tento pohled"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/><path d="M8 10H5v11h14V10h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg></button>
+  <button class="px-btn" id="zin" type="button" title="{{i18n:priblizit}}" aria-label="{{i18n:priblizit}}">+</button>
+  <button class="px-btn" id="zout" type="button" title="{{i18n:oddalit}}" aria-label="{{i18n:oddalit}}">−</button>
+  <button class="px-btn" id="home" type="button" title="{{i18n:cela_mapa}}" aria-label="{{i18n:cela_mapa}}">⌂</button>
+  <button class="px-btn" id="share" type="button" title="{{i18n:sdilet_tento_pohled}}" aria-label="{{i18n:sdilet_tento_pohled}}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/><path d="M8 10H5v11h14V10h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg></button>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 <dialog class="help" id="helpDlg" aria-labelledby="helpTitle">
-  <button class="px-btn close" id="helpClose" type="button" aria-label="Zavřít">×</button>
-  <h2 id="helpTitle">O&nbsp;mapě</h2>
-  <p><button class="px-btn app-btn" id="plochaBtn" type="button">📱 Přidat na plochu</button></p>
+  <button class="px-btn close" id="helpClose" type="button" aria-label="{{i18n:zavrit}}">×</button>
+  <h2 id="helpTitle">{{i18n:o_nbsp_mape}}</h2>
+  <p><button class="px-btn app-btn" id="plochaBtn" type="button">{{i18n:pridat_na_plochu}}</button></p>
   <p>{{POPIS}}</p>
-  <h3>Ovládání</h3>
+  <h3>{{i18n:ovladani}}</h3>
   <ul>
-    <li><b>Posun a&nbsp;přiblížení:</b> tažení myší nebo prstem, kolečko nebo dva prsty. Dvojklik přiblíží.</li>
-    <li><b>Budova:</b> klikněte na ni a&nbsp;ukáže se název, adresa a&nbsp;odkaz na Mapy.cz.</li>
-    <li><b>Roční období, denní doba a&nbsp;počasí</b> se přepínají v&nbsp;menu. Na mobilu jsou roční období a&nbsp;denní doba i&nbsp;ve spodní liště.</li>
-    <li><b>Hledání</b> zná ulice, adresy, budovy i&nbsp;zajímavá místa.</li>
-    <li><b>Sdílet</b> <span class="ico-inline"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/><path d="M8 10H5v11h14V10h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg></span> zkopíruje odkaz přesně na to, co právě vidíte, včetně ročního období a&nbsp;denní doby.</li>
+    <li><b>{{i18n:posun_a_nbsp_priblizeni}}</b>{{i18n:tazeni_mysi_nebo_prstem_kolecko_nebo_dva_prsty_dvojklik_priblizi}}</li>
+    <li><b>{{i18n:budova}}</b>{{i18n:kliknete_na_ni_a_nbsp_ukaze_se_nazev_adresa_a_nbsp_odkaz_na_mapy_}}</li>
+    <li><b>{{i18n:rocni_obdobi_denni_doba_a_nbsp_pocasi}}</b>{{i18n:se_prepinaji_v_nbsp_menu_na_mobilu_jsou_rocni_obdobi_a_nbsp_denni}}</li>
+    <li><b>{{i18n:hledani}}</b>{{i18n:zna_ulice_adresy_budovy_i_nbsp_zajimava_mista}}</li>
+    <li><b>{{i18n:sdilet}}</b> <span class="ico-inline"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/><path d="M8 10H5v11h14V10h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg></span>{{i18n:zkopiruje_odkaz_presne_na_to_co_prave_vidite_vcetne_rocniho_obdob}}</li>
   </ul>
-  <p class="muted" id="statNote" hidden>Mapa sbírá jen anonymní souhrnnou statistiku (kolik lidí přišlo, která místa si prohlížejí, co hledají). Bez cookies a&nbsp;bez sledování konkrétních lidí.</p>
-  <p class="muted">Vytvořeno nástrojem <a href="https://github.com/adamklatovsky/izomapa" target="_blank" rel="noopener">izomapa</a> od <a href="https://www.adamklatovsky.cz/" target="_blank" rel="noopener">Adama Klatovského</a> (původní mapa: <a href="https://izomapa.fun" target="_blank" rel="noopener">izometrický Liberec</a>).<br>
-  Mapová data © přispěvatelé <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) a&nbsp;Overture Maps, terén Terrarium (AWS Open Data), výšky budov a&nbsp;stromů, ortofoto a&nbsp;ZABAGED{{RUIAN_ZDROJ}} © <a href="https://geoportal.cuzk.cz/" target="_blank" rel="noopener">ČÚZK</a> (CC BY 4.0){{MHD_ZDROJ}}{{VITR_ZDROJ}}{{LETADLA_ZDROJ}}{{PLUHY_ZDROJ}}{{DOPRAVA_ZDROJ}}{{DALSI_ZDROJE}}.</p>
+  <p class="muted" id="statNote" hidden>{{i18n:mapa_sbira_jen_anonymni_souhrnnou_statistiku_kolik_lidi_prislo_kt}}</p>
+  <p class="muted">{{i18n:vytvoreno_nastrojem}}<a href="https://github.com/adamklatovsky/izomapa" target="_blank" rel="noopener">izomapa</a>{{i18n:od}}<a href="https://www.adamklatovsky.cz/" target="_blank" rel="noopener">{{i18n:adama_klatovskeho}}</a>{{i18n:puvodni_mapa}}<a href="https://izomapa.fun" target="_blank" rel="noopener">{{i18n:izometricky_liberec}}</a>).<br>{{i18n:mapova_data_prispevatele}}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>{{i18n:odbl_a_nbsp_overture_maps_teren_terrarium_aws_open_data_vysky_bud}}<a href="https://geoportal.cuzk.cz/" target="_blank" rel="noopener">ČÚZK</a> (CC BY 4.0){{MHD_ZDROJ}}{{VITR_ZDROJ}}{{LETADLA_ZDROJ}}{{PLUHY_ZDROJ}}{{DOPRAVA_ZDROJ}}{{DALSI_ZDROJE}}.</p>
 </dialog>
 <dialog class="help plocha" id="plochaDlg" aria-labelledby="plochaTitle">
-  <button class="px-btn close" id="plochaClose" type="button" aria-label="Zavřít">×</button>
-  <h3 id="plochaTitle">Mapa jako aplikace</h3>
-  <p>Ikona na ploše otevře mapu rovnou přes celou obrazovku, bez lišty prohlížeče.</p>
-  <p class="pl-os" id="plInstall" hidden><button class="px-btn" id="plochaGo" type="button">Přidat na plochu</button></p>
-  <div class="pl-os" data-os="ios"><h4>iPhone a iPad (Safari)</h4><ol><li>Dole klepněte na <b>Sdílet</b> (čtvereček se šipkou nahoru).</li><li>Vyberte <b>Přidat na plochu</b>.</li><li>Potvrďte <b>Přidat</b>.</li></ol></div>
-  <div class="pl-os" data-os="android"><h4>Android (Chrome)</h4><ol><li>Vpravo nahoře klepněte na <b>⋮</b>.</li><li>Vyberte <b>Přidat na plochu</b> nebo <b>Instalovat aplikaci</b>.</li><li>Potvrďte <b>Instalovat</b>.</li></ol></div>
-  <div class="pl-os" data-os="pc"><h4>Počítač (Chrome, Edge)</h4><ol><li>V adresním řádku vpravo klikněte na ikonu <b>Instalovat</b> (monitor se šipkou).</li><li>Nebo v menu <b>⋮</b> zvolte <b>Uložit a sdílet → Instalovat stránku jako aplikaci</b>.</li></ol><p>V Safari na Macu: <b>Soubor → Přidat do Docku</b>.</p></div>
+  <button class="px-btn close" id="plochaClose" type="button" aria-label="{{i18n:zavrit}}">×</button>
+  <h3 id="plochaTitle">{{i18n:mapa_jako_aplikace}}</h3>
+  <p>{{i18n:ikona_na_plose_otevre_mapu_rovnou_pres_celou_obrazovku_bez_listy_}}</p>
+  <p class="pl-os" id="plInstall" hidden><button class="px-btn" id="plochaGo" type="button">{{i18n:pridat_na_plochu_2}}</button></p>
+  <div class="pl-os" data-os="ios"><h4>{{i18n:iphone_a_ipad_safari}}</h4><ol><li>{{i18n:dole_klepnete_na}}<b>{{i18n:sdilet}}</b>{{i18n:ctverecek_se_sipkou_nahoru}}</li><li>{{i18n:vyberte}}<b>{{i18n:pridat_na_plochu_2}}</b>.</li><li>{{i18n:potvrdte}}<b>{{i18n:pridat}}</b>.</li></ol></div>
+  <div class="pl-os" data-os="android"><h4>Android (Chrome)</h4><ol><li>{{i18n:vpravo_nahore_klepnete_na}}<b>⋮</b>.</li><li>{{i18n:vyberte}}<b>{{i18n:pridat_na_plochu_2}}</b>{{i18n:nebo}}<b>{{i18n:instalovat_aplikaci}}</b>.</li><li>{{i18n:potvrdte}}<b>{{i18n:instalovat}}</b>.</li></ol></div>
+  <div class="pl-os" data-os="pc"><h4>{{i18n:pocitac_chrome_edge}}</h4><ol><li>{{i18n:v_adresnim_radku_vpravo_kliknete_na_ikonu}}<b>{{i18n:instalovat}}</b>{{i18n:monitor_se_sipkou}}</li><li>{{i18n:nebo_v_menu}}<b>⋮</b>{{i18n:zvolte}}<b>{{i18n:ulozit_a_sdilet_instalovat_stranku_jako_aplikaci}}</b>.</li></ol><p>{{i18n:v_safari_na_macu}}<b>{{i18n:soubor_pridat_do_docku}}</b>.</p></div>
 </dialog>
-<nav class="mbar" id="mbar" aria-label="Rychlé ovládání">
-  <button class="px-btn" type="button" data-s="spring">Jaro</button>
-  <button class="px-btn" type="button" data-s="summer">Léto</button>
-  <button class="px-btn" type="button" data-s="autumn">Podzim</button>
-  <button class="px-btn" type="button" data-s="winter">Zima</button>
-  <button class="px-btn" type="button" id="mTime">Den</button>
-  <button class="px-btn" type="button" id="mShare" aria-label="Sdílet tento pohled"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/><path d="M8 10H5v11h14V10h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg></button>
+<nav class="mbar" id="mbar" aria-label="{{i18n:rychle_ovladani}}">
+  <button class="px-btn" type="button" data-s="spring">{{i18n:jaro}}</button>
+  <button class="px-btn" type="button" data-s="summer">{{i18n:leto}}</button>
+  <button class="px-btn" type="button" data-s="autumn">{{i18n:podzim}}</button>
+  <button class="px-btn" type="button" data-s="winter">{{i18n:zima}}</button>
+  <button class="px-btn" type="button" id="mTime">{{i18n:den}}</button>
+  <button class="px-btn" type="button" id="mShare" aria-label="{{i18n:sdilet_tento_pohled}}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/><path d="M8 10H5v11h14V10h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg></button>
 </nav>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/openseadragon/4.1.0/openseadragon.min.js" integrity="sha384-4BsIv4BUV37POdA1NZ6UcVAsFk96MQXmFLog7pWs+JP+a8k2XjilfManEVdWDxTe" crossorigin="anonymous"></script>
