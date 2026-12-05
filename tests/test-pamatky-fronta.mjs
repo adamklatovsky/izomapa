@@ -11,7 +11,7 @@ const novyKoren = () => {
   return R;
 };
 // falešný spawn: podle skriptu udělá, co by udělal skutečný (soubory), a skončí kódem
-function falesny(R, { model = 'ok', zaznam = [] } = {}) {
+function falesny(R, { model = 'ok', zaznam = [], renderChyba = '' } = {}) {
   let bezi = 0, max = 0;
   const sp = (cmd, args, opt) => {
     const p = new EventEmitter(); p.stdout = new EventEmitter(); p.stderr = new EventEmitter();
@@ -21,6 +21,10 @@ function falesny(R, { model = 'ok', zaznam = [] } = {}) {
     if (jeModel) { bezi++; max = Math.max(max, bezi); }
     p.kill = () => { setImmediate(() => p.emit('close', null, 'SIGTERM')); };
     setTimeout(() => {
+      if (renderChyba && args[0] === renderChyba) {
+        p.stderr.emit('data', 'Chromium missing; Edge missing; npx playwright install chromium\n' + 'stack line\n'.repeat(40));
+        p.emit('close', 1); return;
+      }
       if (jeModel && model === 'enoent') { bezi--; p.emit('error', Object.assign(new Error('spawn claude ENOENT'), { code: 'ENOENT' })); return; }
       if (jeModel && model === 'visi') return;                      // čeká na kill
       if (cele.includes('--novy')) { const s = args[args.indexOf('--novy') + 1]; fs.writeFileSync(path.join(R, `pamatky/${s}.json`), '{}'); p.stdout.emit('data', `${s} čtverec\n`); }
@@ -40,6 +44,17 @@ function falesny(R, { model = 'ok', zaznam = [] } = {}) {
 }
 const dokud = async (f, ms = 3000) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw new Error('timeout'); await new Promise((r) => setTimeout(r, 5)); } };
 const pol = (F, s) => F.stav().polozky.find((x) => x.slug === s);
+
+for (const renderChyba of ['pamatky/nahled.mjs', 'pamatky/pred_po.mjs']) {
+  const R = novyKoren();
+  try {
+    const F = new Fronta({ root: R, spawn: falesny(R, { renderChyba }) });
+    await F.pridej({ slug: 'kino' }); F.spust(); await dokud(() => pol(F, 'kino').stav === 'chyba');
+    assert.match(pol(F, 'kino').chyba, /Chromium missing; Edge missing; npx playwright install chromium/);
+    assert.match(fs.readFileSync(path.join(R, 'podklady-soukrome/pamatky/kino/beh.log'), 'utf8'), /npx playwright install chromium/);
+    await dokud(() => F.bezi.size === 0);
+  } finally { fs.rmSync(R, { recursive: true, force: true }); }
+}
 
 // prochází kroky; po startu pozastavená
 {

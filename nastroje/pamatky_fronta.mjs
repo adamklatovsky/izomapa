@@ -185,7 +185,7 @@ export class Fronta {
       } else {
         for (const c of plan[id]) {
           const r = await this.zamkni(() => (x.zastaveno ? { kod: -1, vystup: '' } : this.proved(c, x)));
-          if (r.kod !== 0) { selhal(id, `${c[1][0]} skončil chybou: ${posledni(r.vystup)}`); return; }
+          if (r.kod !== 0) { selhal(id, `${c[1][0]} skončil chybou: ${id === 'nahled' || id === 'snimky' ? r.vystup.trim() : posledni(r.vystup)}`); return; }
         }
       }
       if (x.zastaveno) { selhal(id, 'zastaveno'); return; }

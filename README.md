@@ -56,6 +56,9 @@ automaticky zkusí nainstalovaný Microsoft Edge (kanál `msedge`) a vypíšou u
 Chromia tím nezakrývají a žádný prohlížeč samy nestahují. Pokud nefunguje ani Edge, nainstalujte Chromium
 příkazem `npx playwright install chromium`. Chromium zůstává doporučené: verze systémového Edge nemusí
 odpovídat verzi prohlížeče ověřené s Playwrightem.
+Otisk renderu zahrnuje skutečně spuštěný prohlížeč i jeho verzi: po přechodu z Edge na Chromium nebo aktualizaci
+prohlížeče se čtverce vykreslí znovu, aby dlaždice odpovídaly atlasu stromů. Varování o Edge se předává i přes
+logy renderu; při pádu zůstává úplná diagnostika dostupná na konzoli a ve frontě náhledů památek.
 
 ## Základní, nebo detailní rozlišení
 

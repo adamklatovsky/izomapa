@@ -11,12 +11,13 @@ for s in $V; do
   # výstup do logu a kontrola návratového kódu node (dřív rozhodoval grep a pád renderu prošel jako HOTOVO)
   if [ "$s" = xmas_winter ] || [ "$s" = xmas_autumn ]; then     # průhledná vrstva vánoční výzdoby (vanoce.sh)
     rm -rf $D/tiles_$s
-    node render.mjs dir=$D out=$D/tiles_$s season=${s#xmas_} mode=xmas alpha=1 $G > $D/render_$s.log 2>&1 || { tail -5 $D/render_$s.log; echo "RENDER SELHAL $C $s"; exit 1; }
+    node render.mjs dir=$D out=$D/tiles_$s season=${s#xmas_} mode=xmas alpha=1 $G > $D/render_$s.log 2>&1 || { cat $D/render_$s.log >&2; echo "RENDER SELHAL $C $s"; exit 1; }
   elif [ "$s" = lights ]; then
-    node render.mjs dir=$D out=$D/tiles_lights season=autumn mode=lights alpha=1 $G > $D/render_$s.log 2>&1 || { tail -5 $D/render_$s.log; echo "RENDER SELHAL $C $s"; exit 1; }
+    node render.mjs dir=$D out=$D/tiles_lights season=autumn mode=lights alpha=1 $G > $D/render_$s.log 2>&1 || { cat $D/render_$s.log >&2; echo "RENDER SELHAL $C $s"; exit 1; }
   else
-    node render.mjs dir=$D out=$D/tiles_$s season=$s alpha=1 $G > $D/render_$s.log 2>&1 || { tail -5 $D/render_$s.log; echo "RENDER SELHAL $C $s"; exit 1; }
+    node render.mjs dir=$D out=$D/tiles_$s season=$s alpha=1 $G > $D/render_$s.log 2>&1 || { cat $D/render_$s.log >&2; echo "RENDER SELHAL $C $s"; exit 1; }
   fi
+  grep '^Playwright:' $D/render_$s.log >&2 || true
   grep -c dlaždice $D/render_$s.log || true          # vrstva xmas může mít 0 dlaždic
 done
 echo HOTOVO $C
