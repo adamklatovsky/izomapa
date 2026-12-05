@@ -26,7 +26,8 @@ v = json.load(open('pamatky/vrsky.json', encoding='utf-8')) if os.path.exists('p
 print(' '.join(s for s in json.load(open('pamatky/schvalene.json', encoding='utf-8')) if s not in v))")
 fi
 if [ "${PRED_PO:-}" = vse ] || [ -n "$CHYBI" ]; then
-  node pamatky/pred_po.mjs $CHYBI > build/pamatky_pred_po.log 2>&1 || { tail -5 build/pamatky_pred_po.log; exit 1; }
+  node pamatky/pred_po.mjs $CHYBI > build/pamatky_pred_po.log 2>&1 || { cat build/pamatky_pred_po.log >&2; exit 1; }
+  grep '^Playwright:' build/pamatky_pred_po.log >&2 || true
 fi
 CT=${CTVERCE:-$(python -c "
 import json, os, sys

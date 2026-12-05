@@ -10,7 +10,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { chromium } from 'playwright';
+import { spustProhlizec } from './prohlizec.mjs';
 
 const arg = Object.fromEntries(process.argv.slice(2).filter((a) => /^(cas|bez|limit|cpu|doba|site|okno|snimky)=/.test(a)).map((a) => a.split(/=(.*)/s).slice(0, 2)));
 const mista = process.argv.slice(2).filter((a) => /^[^=]+=-?[\d.]+,-?[\d.]+,[\d.]+$/.test(a)).map((a) => { const [n, v] = a.split('='); return [n, v]; });
@@ -29,7 +29,7 @@ const server = http.createServer((req, res) => {   // statický server jen na 12
 await new Promise((r) => server.once('listening', r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
-const browser = await chromium.launch();
+const browser = await spustProhlizec();
 let st = 0;
 for (const [nazev, at] of mista) {
   const page = await browser.newPage({ viewport: { width: OW, height: OH } });

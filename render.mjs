@@ -1,5 +1,5 @@
 // Vyrenderuje celou mapu po dlaždicích v headless Chromiu a uloží je do build/tiles/
-import { chromium } from 'playwright';
+import { spustProhlizec, linuxExe } from './nastroje/prohlizec.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -40,8 +40,7 @@ const port = server.address().port;
 
 // Mac: Metal, Windows: Direct3D 11, Linux: HW GPU přes EGL (pokud je v /dev/dri a WebGL není jen SW rasterizer), jinak SwiftShader
 const SWIFTSHADER = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
-const linuxExe = process.platform === 'linux' && ['/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '/ms-playwright/chromium-1194/chrome-linux/chrome'].find((p) => fs.existsSync(p));
-const launch = (args) => chromium.launch({ ...(linuxExe ? { executablePath: linuxExe } : {}), args });
+const launch = (args) => spustProhlizec({ ...(linuxExe ? { executablePath: linuxExe } : {}), args });
 let browser, page;
 if (process.platform === 'linux') {
   let hasDri = false;

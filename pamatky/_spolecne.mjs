@@ -1,6 +1,6 @@
 // společné pro nástroje památek v Node (nahled.mjs, pred_po.mjs): kořen repa, mesto.json, malý server jen pro tento počítač
 // a Chromium s grafickou kartou (stejně jako render.mjs: Mac Metal, Windows Direct3D 11, Linux GPU přes EGL, jinak SwiftShader).
-import { chromium } from 'playwright';
+import { spustProhlizec } from '../nastroje/prohlizec.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,18 +26,18 @@ export async function server() {
 
 export async function prohlizec() {
   const SW = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
-  if (process.platform === 'darwin') return chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
-  if (process.platform === 'win32') return chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  if (process.platform === 'darwin') return spustProhlizec({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+  if (process.platform === 'win32') return spustProhlizec({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
   let dri = false; try { dri = fs.readdirSync('/dev/dri').some((f) => f.startsWith('renderD')); } catch { /* bez GPU */ }
   if (dri) {
-    const b = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=gl-egl', '--enable-gpu', '--ignore-gpu-blocklist'] });
+    const b = await spustProhlizec({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=gl-egl', '--enable-gpu', '--ignore-gpu-blocklist'] });
     const p = await b.newPage();
     const gpu = await p.evaluate(() => { const gl = document.createElement('canvas').getContext('webgl2'); const d = gl?.getExtension('WEBGL_debug_renderer_info'); return gl ? String(gl.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : ''; });
     await p.close();
     if (gpu && !/swiftshader|llvmpipe|softpipe|swrast|lavapipe/i.test(gpu)) return b;
     await b.close();
   }
-  return chromium.launch({ args: SW });
+  return spustProhlizec({ args: SW });
 }
 
 // výřez kolem památky: složka scény čtverce, střed rámu v místních souřadnicích čtverce, výška, poloměr
