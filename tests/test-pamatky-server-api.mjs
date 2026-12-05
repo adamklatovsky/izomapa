@@ -55,6 +55,8 @@ try {
   const p = (await (await fetch(U + '/stav.json')).json()).fronta.polozky.find((x) => x.slug === 'a');
   assert.ok(p, 'položka ve frontě');
 } finally {
-  const konec = new Promise((r) => srv.once('exit', r)); srv.kill(); await konec;
+  if (srv.exitCode === null && srv.signalCode === null) {
+    const konec = new Promise((r) => srv.once('exit', r)); srv.kill(); await konec;
+  }
   fs.rmSync(R, { recursive: true });
 }

@@ -3,6 +3,7 @@
 // limit předplatného, rozjíždí ji jen uživatel). Stav ukládá do podklady-soukrome/pamatky/fronta.json, výpis běhu do <slug>/beh.log.
 import child_process from 'node:child_process';
 import fs from 'node:fs'; import path from 'node:path';
+import os from 'node:os';
 import { prikazCli, ukonciCli } from './pamatky_cli.mjs';
 
 const TAJNE = 'Read(**/.env*),Read(**/.dev.vars*),Read(~/.ssh/**),Read(~/.aws/**),Read(~/.claude/**),Read(~/.config/**),Read(~/.netrc),Read(~/.git-credentials),Read(~/.npmrc),Read(~/.docker/**),Read(~/.kube/**),Read(~/Library/**)';
@@ -139,14 +140,20 @@ export class Fronta {
 
   // jeden proces: výstup do beh.log, u modelu stream-json → průběh; vrátí {kod, vystup}
   proved([cmd, args], x, model = false) {
+    // Primární prázdná složka vypne osobní i pluginové hooky bez změny uživatelského nastavení.
+    const izolace = model === 'copilot' ? fs.mkdtempSync(path.join(os.tmpdir(), 'izomapa-copilot-')) : null;
+    if (izolace) {
+      fs.mkdirSync(path.join(izolace, '.github/copilot'), { recursive: true });
+      fs.writeFileSync(path.join(izolace, '.github/copilot/settings.json'), '{"disableAllHooks":true}');
+    }
     return new Promise((hotovo) => {
       let vystup = '', zbytek = '', odpoved = '', chyba = '';
       const log = x && path.join(this.D, x.slug, 'beh.log');
       const pis = (t) => { vystup += t; if (log) fs.appendFileSync(log, t); };
       let p;
       try {
-        if (model) [cmd, args] = prikazCli(cmd, args);
-        p = this.spawn(cmd, args, { cwd: this.root, env: { ...process.env, PYTHONUTF8: '1',
+        if (model) [cmd, args] = prikazCli(/[\\/]/.test(cmd) ? path.resolve(this.root, cmd) : cmd, args);
+        p = this.spawn(cmd, args, { cwd: izolace || this.root, detached: (!!model || x?.krok === 'model') && process.platform !== 'win32', env: { ...process.env, PYTHONUTF8: '1',
         ...(model === 'copilot' ? { COPILOT_ALLOW_ALL: 'false', COPILOT_ASSISTED_APPROVAL: 'false' } : {}) }, stdio: ['ignore', 'pipe', 'pipe'] }); }
       catch (e) { hotovo({ kod: -1, vystup: e.message, enoent: e.code === 'ENOENT' }); return; }
       if (x) this.bezi.set(x.slug, p);
@@ -169,7 +176,7 @@ export class Fronta {
       p.stderr.on('data', (d) => pis(String(d)));
       p.on('error', (e) => hotovo({ kod: -1, vystup: vystup + e.message, enoent: e.code === 'ENOENT' }));
       p.on('close', (kod) => { if (zbytek) radek(zbytek); hotovo({ kod: chyba ? -1 : kod ?? -1, vystup, odpoved }); });
-    });
+    }).finally(() => { if (izolace) fs.rmSync(izolace, { recursive: true, force: true }); });
   }
 
   // nemodelové kroky (python, headless Chromium) po jednom, ať se o paměť nepřou
@@ -189,13 +196,14 @@ export class Fronta {
   copilotPrikaz(x) {
     const s = x.slug;
     const prompt = [this.prompt(x),
+      `Kořen projektu je ${this.root}. Všechny relativní cesty v zadání a podkladech vztahuj k tomuto kořeni, nikoli k pracovní složce procesu.`,
       'Než začneš, přečti celé pamatky/ZADANI_MODELARE.md, pamatky/README.md, pamatky/_kit.js a pamatky/_ukazka.js. Měřítko podle rozliseni v mesto.json.',
       `Podklady jsou v podklady-soukrome/pamatky/${s}/podklad.md a souborech, na které odkazuje; pro předělávku přečti i pamatky/${s}.js.`,
       'V tomto běhu máš jen nástroj view pro čtení souborů, obrázků a adresářů. Nic nezapisuj ani nespouštěj. Náhled a snímky spustí dashboard po tvé odpovědi.',
       'Vrať jako poslední odpověď pouze JSON objekt {"model":"úplný zdroj ES modulu","poznamky":"poznámky modeláře v Markdownu"}. Žádné diffy, zkrácení ani zástupné části kódu. Dashboard zapíše model a model.md za tebe. Pokud model nemůžeš vytvořit, vysvětli důvod a nevydávej neúplný model za hotový.',
     ].join('\n\n');
     const tajne = ['**/.env*', '**/.dev.vars*', '**/.git/**', '**/.copilot/**', '~/.ssh/**', '~/.aws/**', '~/.claude/**', '~/.copilot/**', '~/.config/**', '~/.netrc', '~/.git-credentials', '~/.npmrc', '~/.docker/**', '~/.kube/**', '~/Library/**'];
-    return [this.copilot, ['-p', prompt, '--output-format', 'json', '--no-color', '--no-custom-instructions', '--disable-builtin-mcps', '--disallow-temp-dir', '--no-ask-user',
+    return [this.copilot, ['-p', prompt, '--output-format', 'json', '--no-color', '--no-custom-instructions', '--disable-builtin-mcps', '--disallow-temp-dir', '--no-ask-user', '--trust-folder', '--allow-all-paths',
       '--available-tools=view', '--allow-tool', `read(${path.join(this.root, '**')})`, '--deny-tool', 'write', '--deny-tool', 'shell',
       ...tajne.flatMap((p) => ['--deny-tool', `read(${p})`]), ...(x.model ? ['--model', x.model] : [])]];
   }
@@ -232,8 +240,19 @@ export class Fronta {
         if (x.zastaveno) { selhal(id, 'zastaveno'); return; }
         if (x.cli === 'copilot') {
           let j; try { j = vysledekCopilotu(r.odpoved); } catch (e) { selhal(id, e.message); return; }
+          const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'izomapa-model-')), soubor = path.join(temp, 'model.mjs');
+          try {
+            fs.writeFileSync(soubor, j.model);
+            // --check kód nespouští; import i výchozí funkci ověří až izolovaný prohlížeč.
+            child_process.execFileSync(process.execPath, ['--check', soubor], { stdio: ['ignore', 'pipe', 'pipe'] });
+            const n = await this.zamkni(() => x.zastaveno ? { kod: -1, vystup: 'zastaveno' }
+              : this.proved([process.execPath, ['pamatky/nahled.mjs', s, `--model-file=${soubor}`]], x));
+            if (n.kod !== 0 || x.zastaveno) { selhal(id, `Ověření modelu selhalo: ${posledni(n.vystup)}`); return; }
+          } catch (e) { selhal(id, `Ověření modelu selhalo: ${String(e.stderr || e.message)}`); return; }
+          finally { fs.rmSync(temp, { recursive: true, force: true }); }
           fs.writeFileSync(path.join(this.D, s, 'model.md'), j.poznamky);
           fs.writeFileSync(js, j.model);
+          plan.nahled = null; // náhled už proběhl s kandidátem, který se teprve teď uloží
         }
         if (!fs.existsSync(js) || fs.statSync(js).mtimeMs === pred) { selhal(id, `model pamatky/${s}.js nevznikl ani se nezměnil (důvod v podklady-soukrome/pamatky/${s}/model.md)`); return; }
       } else {

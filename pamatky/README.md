@@ -81,8 +81,10 @@ pamatky/render_mapa.sh                                # 7. render čtverců se s
    se uloží opuštěním pole nebo Enterem.
    Copilot dostane stejné zadání modeláře, ale **jen nástroj `view` pro čtení** podkladů, obrázků a adresářů.
    Zápisy a shell jsou výslovně zakázané i proti osobním povolením, vestavěné MCP a vlastní instrukce CLI jsou vypnuté.
-   Vrátí JSON s úplným zdrojem modelu a Markdown poznámkami; dashboard ověří odpověď a zapíše pouze
-   `pamatky/<slug>.js` a `podklady-soukrome/pamatky/<slug>/model.md`, pak spustí náhled a snímky. Copilot sám
+   Běží v dočasné pracovní složce s `disableAllHooks`, takže nenačte hooky projektu a vypne osobní i pluginové hooky
+   (spravované hooky dané organizací CLI nadále respektuje). Vyžaduje aktuální CLI s podporou této volby.
+   Vrátí JSON s úplným zdrojem modelu a Markdown poznámkami; dashboard ověří syntaxi a vykreslení kandidáta v náhledu
+   před nahrazením `pamatky/<slug>.js` a `podklady-soukrome/pamatky/<slug>/model.md`, pak spustí snímky. Copilot sám
    nespouští náhled ani dohledávání fotek: podklady obstarává předchozí krok fronty. Chybné odpovědi se nezapisují
    a jiný poskytovatel se automaticky nespouští. Modely dál schvaluje pouze člověk.
 7. **Do mapy** (`render_mapa.sh`): ze schválených udělá `pamatky/schvalene.json`, doplní vršky modelů pro obrys při

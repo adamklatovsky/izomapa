@@ -25,6 +25,8 @@ function falesny(R, { model = 'ok', zaznam = [] } = {}) {
     const cele = [cmd, ...args].join(' '); zaznam.push({ cmd, args, opt });
     const slug = args.find((a) => /^[a-z0-9-]+$/.test(a) && !a.startsWith('-')) ;
     const copilot = cmd.endsWith('copilot'), jeModel = copilot || cmd.endsWith('claude');
+    if (copilot) assert.equal(JSON.parse(fs.readFileSync(path.join(opt.cwd, '.github/copilot/settings.json'), 'utf8')).disableAllHooks, true);
+    if (jeModel) assert.equal(opt.detached, process.platform !== 'win32');
     if (jeModel) { bezi++; max = Math.max(max, bezi); }
     p.kill = () => { setImmediate(() => p.emit('close', null, 'SIGTERM')); };
     setTimeout(() => {
@@ -37,7 +39,8 @@ function falesny(R, { model = 'ok', zaznam = [] } = {}) {
         if (copilot) {
           const data = JSON.stringify({ type: 'tool.execution_start', data: { toolName: 'view', arguments: { path: `${R}/podklad.md` } } }) + '\n'
             + JSON.stringify(model === 'auth' ? { type: 'session.error', data: { message: 'Authentication required: copilot login' } }
-              : { type: 'assistant.message', data: { content: model === 'ok' || model === 'pad' ? JSON.stringify({ model: 'export default () => {}', poznamky: '# Nová věž' }) : 'nemohu model vytvořit' } });
+              : { type: 'assistant.message', data: { content: ['ok', 'pad', 'syntax', 'export', 'nahled'].includes(model) ? JSON.stringify({
+                model: model === 'syntax' ? 'export default function (' : model === 'export' ? 'export default 42' : 'export default () => {}', poznamky: '# Nová věž' }) : 'nemohu model vytvořit' } });
           p.stdout.emit('data', 'null\n'); // ostatní JSON není událost
           p.stdout.emit('data', data.slice(0, 19)); p.stdout.emit('data', data.slice(19)); // rozdělená událost, poslední bez \n
         } else {
@@ -46,7 +49,7 @@ function falesny(R, { model = 'ok', zaznam = [] } = {}) {
         }
         bezi--;
       }
-      p.emit('close', jeModel && model === 'pad' ? 1 : 0);
+      p.emit('close', (jeModel && model === 'pad') || (args[0] === 'pamatky/nahled.mjs' && ['export', 'nahled'].includes(model)) ? 1 : 0);
     }, 5);
     return p;
   };
@@ -190,6 +193,10 @@ assert.equal(popisUdalosti({ type: 'system' }), null);
   assert.ok(m.args.includes('read(**/.env*)')); assert.ok(m.args.includes('--disable-builtin-mcps'));
   assert.ok(!m.args.includes('--allow-all') && !m.args.includes('--allow-all-tools'));
   assert.ok(!m.opt.shell); assert.equal(m.opt.env.COPILOT_ALLOW_ALL, 'false'); assert.equal(m.opt.env.COPILOT_ASSISTED_APPROVAL, 'false');
+  assert.notEqual(m.opt.cwd, R);
+  assert.ok(m.args.includes('--trust-folder') && m.args.includes('--allow-all-paths'));
+  assert.ok(!m.args.includes('--add-dir'), 'projekt není dalším zdrojem hooků');
+  assert.ok(!fs.existsSync(m.opt.cwd), 'izolovaná pracovní složka se uklidí');
   assert.equal(m.args[m.args.indexOf('--model') + 1], 'gpt-model');
   assert.ok(m.args[m.args.indexOf('-p') + 1].includes('" & echo test | %PATH% ` $()'));
   assert.equal(pol(F, 'kino').akci, 1); assert.equal(pol(F, 'kino').posledni, 'čte podklad.md');
@@ -214,14 +221,17 @@ assert.equal(popisUdalosti({ type: 'system' }), null);
 }
 
 // chybné odpovědi / autentizace / pád nic nezapíšou, další stavba pokračuje
-for (const model of ['nic', 'auth', 'pad', 'enoent']) {
+for (const model of ['nic', 'auth', 'pad', 'enoent', 'syntax', 'export', 'nahled']) {
   const R = novyKoren(), F = new Fronta({ root: R, spawn: falesny(R, { model }) });
   F.nastavCli('copilot');
   await F.pridej({ slug: 'a' }); await F.pridej({ slug: 'b' });
   fs.writeFileSync(path.join(R, 'pamatky/a.js'), 'původní');
+  fs.mkdirSync(path.join(R, 'podklady-soukrome/pamatky/a'), { recursive: true });
+  fs.writeFileSync(path.join(R, 'podklady-soukrome/pamatky/a/model.md'), 'původní poznámky');
   F.zarad('a', 'předělat'); F.spust();
   await dokud(() => ['a', 'b'].every((s) => pol(F, s).stav === 'chyba'));
   assert.equal(fs.readFileSync(path.join(R, 'pamatky/a.js'), 'utf8'), 'původní');
+  assert.equal(fs.readFileSync(path.join(R, 'podklady-soukrome/pamatky/a/model.md'), 'utf8'), 'původní poznámky');
   assert.ok(!fs.existsSync(path.join(R, 'pamatky/b.js')));
   if (model === 'auth') assert.match(pol(F, 'a').chyba, /copilot login/);
   if (model === 'enoent') assert.match(pol(F, 'a').chyba, /copilot není nainstalovaný/);
@@ -244,12 +254,18 @@ if (process.platform === 'win32') {
   fs.writeFileSync(js, '');
   fs.writeFileSync(cmd, '@ECHO off\r\nSET "_prog=node.exe"\r\n"%_prog%" "%dp0%\\cli.js" %*\r\n');
   const args = ['-p', '" & echo nope | %PATH%'], [c, a] = prikazCli(cmd, args);
-  assert.equal(c, process.execPath); assert.deepEqual(a, [js, ...args]);
+  assert.equal(c, prikazCli('node.exe', [])[0]); assert.deepEqual(a, [js, ...args]);
+  fs.writeFileSync(path.join(R, 'node.exe'), '');
+  assert.equal(prikazCli(cmd, args)[0], path.join(R, 'node.exe'), 'lokální Node launcheru má přednost');
   fs.writeFileSync(path.join(R, 'copilot'), '#!/bin/sh\nexit 1\n');
   const predPath = process.env.PATH;
   try {
     process.env.PATH = R;
-    assert.deepEqual(prikazCli('copilot', args), [process.execPath, [js, ...args]], 'Windows vybere .cmd, ne unixový npm shim bez přípony');
+    assert.deepEqual(prikazCli('copilot', args), [path.join(R, 'node.exe'), [js, ...args]], 'Windows vybere .cmd, ne unixový npm shim bez přípony');
+    fs.renameSync(path.join(R, 'node.exe'), path.join(R, 'copilot-node.exe'));
+    const N = path.join(R, 'runtime'); fs.mkdirSync(N); fs.writeFileSync(path.join(N, 'node.exe'), '');
+    process.env.PATH = R + path.delimiter + N;
+    assert.equal(prikazCli('copilot', args)[0], path.join(N, 'node.exe'), 'bez lokálního Node rozhoduje PATH, ne runtime dashboardu');
   } finally { process.env.PATH = predPath; }
   fs.writeFileSync(cmd, '@exit /b 1\r\n'); assert.throws(() => prikazCli(cmd, args), /Nepodporovaný/);
   let prikaz, chyba, kills = 0;
@@ -258,6 +274,11 @@ if (process.platform === 'win32') {
   assert.deepEqual(prikaz, ['taskkill', ['/PID', '1234', '/T', '/F']]); assert.equal(kills, 0);
   ukonciCli(p, (e) => { chyba = e; }, (_c, _a, cb) => cb(new Error('odepřeno')));
   assert.match(chyba, /odepřeno/); assert.equal(kills, 1, 'selhání ukončení stromu je v logu, rodič se zastaví');
+}
+if (process.platform !== 'win32') {
+  let skupina;
+  ukonciCli({ pid: 1234 }, assert.fail, undefined, (pid, sig) => { skupina = [pid, sig]; });
+  assert.deepEqual(skupina, [-1234, 'SIGTERM']);
 }
 for (const R of koreny) fs.rmSync(R, { recursive: true, force: true });
 for (const [k, v] of [['IZO_CLAUDE', envCli.claude], ['IZO_COPILOT', envCli.copilot]]) {

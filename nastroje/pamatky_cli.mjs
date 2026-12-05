@@ -24,13 +24,20 @@ export function prikazCli(cmd, args) {
   if (!vstup || !/node(?:\.exe)?/i.test(obsah)) throw new Error(`Nepodporovaný CLI launcher ${soubor}; nastav IZO_CLAUDE / IZO_COPILOT na .exe nebo standardní npm launcher.`);
   const js = path.resolve(path.dirname(soubor), vstup);
   if (!fs.existsSync(js)) throw new Error(`Chybí JS vstup CLI launcheru: ${js}`);
-  return [process.execPath, [js, ...args]];
+  const lokalniNode = path.join(path.dirname(soubor), 'node.exe');
+  const node = fs.existsSync(lokalniNode) ? lokalniNode : prikazCli('node.exe', [])[0];
+  return [node, [js, ...args]];
 }
 
 // npm launcher může spustit nativní CLI jako potomka; samotné kill() by ho na Windows nechalo běžet.
-export function ukonciCli(p, chyba, exec = execFile) {
+export function ukonciCli(p, chyba, exec = execFile, signal = process.kill) {
   if (!p) return;
-  if (process.platform !== 'win32' || !p.pid) { p.kill(); return; }
+  if (!p.pid) { p.kill(); return; }
+  if (process.platform !== 'win32') {
+    try { signal(-p.pid, 'SIGTERM'); }
+    catch (e) { if (e.code !== 'ESRCH') { chyba(`Zastavení skupiny CLI selhalo: ${e.message}`); p.kill(); } }
+    return;
+  }
   exec('taskkill', ['/PID', String(p.pid), '/T', '/F'], (e) => {
     if (e && p.exitCode === null) { chyba(`Zastavení stromu CLI selhalo: ${e.message}`); p.kill(); }
   });

@@ -388,10 +388,12 @@ async function nastavCli(o) {
     S.fronta = await r.json(); $('#cli-chyba').textContent = ''; lista();
   } catch (e) { $('#cli-chyba').textContent = e.message; }
   finally {
-    ukladaCli = false; prvky.forEach((e) => { e.disabled = false; }); await obnov();
-    $('#cli').value = S.fronta.cli || 'claude';
-    $('#model').value = S.fronta.modely?.claude || '';
-    $('#copilot-model').value = S.fronta.modely?.copilot || '';
+    try {
+      await obnov();
+      $('#cli').value = S.fronta.cli || 'claude';
+      $('#model').value = S.fronta.modely?.claude || '';
+      $('#copilot-model').value = S.fronta.modely?.copilot || '';
+    } finally { ukladaCli = false; prvky.forEach((e) => { e.disabled = false; }); }
   }
 }
 $('#cli').onchange = (e) => nastavCli({ akce: 'cli', cli: e.target.value });
