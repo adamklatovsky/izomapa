@@ -40,7 +40,13 @@
       for (const dx of S) for (const dy of S) for (const dz of H) if (!svetloSkryte(x + dx, y + dy, z + dz)) return false;
       return true;
     },
-    drawOccluded: (img, ix, iy, iw, ih, x, y, z, view) => drawBehindTrees(img, ix, iy, iw, ih, x, y, z, view.sx, view.ox, view.oy),   // obrázek v pixelech mapy, ořízne ho, co je před bodem (x, y, z)
+    getOcclusionRevision: () => occlusionRevision,
+    drawOccluded(img, ix, iy, iw, ih, x, y, z, view, out) {   // s out uloží ořez pro opakované kreslení stojícího objektu
+      if (!out) return drawBehindTrees(img, ix, iy, iw, ih, x, y, z, view.sx, view.ox, view.oy);
+      out.width = Math.max(1, Math.round(iw * view.sx)); out.height = Math.max(1, Math.round(ih * view.sx));
+      const dst = out.getContext('2d'); dst.imageSmoothingEnabled = false;
+      drawBehindTrees(img, ix, iy, iw, ih, x, y, z, view.sx, -ix * view.sx, -iy * view.sx, null, dst);
+    },
     // plocha ležící na terénu (stopa, skvrna) v pixelech mapy, oříznutá stromy a domy, které na ní stojí nebo před ní; bbox = [x0, y0, x1, y1]
     // plochy v m. Ořez je drahý: s plátnem out se výsledek nekreslí do mapy, ale uloží do něj (mezipaměť, ve snímku ho pak stačí vložit)
     drawGround(img, ix, iy, iw, ih, bbox, view, out) {
@@ -53,7 +59,7 @@
     addTrees(list) {                                                     // stromy [x, y, z, výška, jehličnan, druh] (jako trees v datech čtverce) navíc pro occluded a drawOccluded
       for (const t of list || []) {
         const q = tgk(t[0], t[1]); if (!TG.has(q)) TG.set(q, []);
-        const c = TG.get(q); if (!c.some((s) => s[0] === t[0] && s[1] === t[1])) c.push(t);   // strom u cesty už v datech čtverce je
+        const c = TG.get(q); if (!c.some((s) => s[0] === t[0] && s[1] === t[1])) { c.push(t); occlusionRevision++; }   // strom u cesty už v datech čtverce je
       }
     },
     // postava jako chodci mapy (75-chodci.js: body po 10 cm, oblečení podle období) v bodě světa; i = číslo postavy (oblečení),

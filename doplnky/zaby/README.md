@@ -15,6 +15,11 @@ v takovém případě do něj přidej také `zaby`. Nový render dlaždic není 
 V úsporném režimu se kreslí třetina. Zakrývají je domy a stromy; dodatečné stromy se načítají
 po čtvercích až při přiblížení k místu. Pokud jejich načtení selže, žáby daného místa zůstanou skryté
 a konzole vypíše chybu; opakování načtení lze vyvolat obnovením stránky.
+Výběr stromů používá konzervativní dosah 114 m, který pokrývá celé okolí prohledávané zakrývacím API.
+Stojící žáby používají uložený ořez: obnova se zařadí při změně pozice, zoomu, sezóny, barev nebo zakrývacích dat,
+nebo po dvou sekundách. Provádí se nejvýš jeden ořez za tři snímky, spravedlivě po místech; při prvním přiblížení
+se proto žáby objeví postupně. Staré ořezy po změně zakrývacích dat nebo zoomu se nezobrazí.
+Pohyb se vzorkuje po 0,1 s a obrázek čekající na obnovu zůstává na své původní pozici.
 V popisu zveřejněné mapy označ žáby jako ilustrační.
 
 ## Konfigurace

@@ -61,6 +61,33 @@ class TestZaby(unittest.TestCase):
             with self.subTest(raw=raw), self.assertRaisesRegex(ValueError, 'zaby:'):
                 konfigurace(raw)
 
+    def test_island_close_to_outer_bank_manual_still_allowed(self):
+        lake = Polygon([(0, 0), (30, 0), (30, 30), (0, 30)],
+                       holes=[[(0.5, 4), (5, 4), (5, 25), (0.5, 25)]])
+        points = mista([lake], box(-10, -10, 40, 40), maximum=64)
+        self.assertTrue(points)
+        self.assertTrue(all(not Polygon(lake.exterior).covers(Point(q)) for q in points))
+        self.assertEqual(mista([lake], box(-10, -10, 40, 40), rucne=[(2, 15)], auto=False), [[2, 15]])
+
+    def test_occluding_trees_in_neighbour_chunk_beyond_30m(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            for name in ('center', 'southwest'):
+                (root / name).mkdir()
+            tree = [-5, -5, 0, 45, 0, 0]
+            (root / 'southwest' / 'scene.json').write_text(json.dumps({'trees': [tree]}), encoding='utf-8')
+            data = root / 'zaby.json'
+            data.write_text(json.dumps({'mista': [[0, 0]], 'breh_auto': False}), encoding='utf-8')
+            geo = types.SimpleNamespace(CHUNKS={(0, 0): '', (-1, -1): ''}, HALF=25,
+                                        chunk_center=lambda c: (c[0] * 50, c[1] * 50),
+                                        chunk_dir=lambda c: str(root / ('center' if c == (0, 0) else 'southwest')),
+                                        to_local=lambda lon, lat: (lon, lat))
+            with patch.dict('sys.modules', {'geo': geo}):
+                out = build_overlay({'data_file': data, 'site_dir': root / 'site'})
+            self.assertEqual(out['st'], [['-1_-1']])
+            ts = json.loads((root / 'site' / 'doplnky' / 'zaby' / 'stromy_-1_-1.json').read_text())
+            self.assertEqual(ts[0][:2], [-55, -55])
+
     def test_hook_manual_auto_trees_and_disable(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

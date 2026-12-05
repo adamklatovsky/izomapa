@@ -1,7 +1,7 @@
   // stromy u cest (overlay čtverce): koruny, za kterými se schovají vozidla a lyžaři. Mřížka po 16 m ve světě.
   // číselný klíč buňky (jako dzk v 20-souradnice.js): treeShapes a deckShapes projdou 49 buněk při každém volání (víckrát na vozidlo), řetězec by se pokaždé skládal
   const TG = new Map(), tgc = (i, j) => i * 100003 + j, tgk = (x, y) => tgc(Math.floor(x / 16), Math.floor(y / 16));
-  onChunk.push((k, d) => { for (const t of d.trees || []) { const q = tgk(t[0], t[1]); if (!TG.has(q)) TG.set(q, []); TG.get(q).push(t); } });
+  onChunk.push((k, d) => { occlusionRevision++; for (const t of d.trees || []) { const q = tgk(t[0], t[1]); if (!TG.has(q)) TG.set(q, []); TG.get(q).push(t); } });
   // obrysy korun před bodem (x, y, z) v obrazových pixelech: elipsa listnáče, trojúhelník jehličnanu (jako v renderu)
   // stromy před vozidlem: auto se schová přesně za pixely stromu. Kresby stromů jsou z rendereru (site/stromy/<období>.png,
   // node render.mjs stromy=…); kresbu (druh, velikost a variantu) strom vybírá stejnou funkcí stromKresba jako render.html.
@@ -11,7 +11,7 @@
     if (!STROMY[s]) {
       STROMY[s] = { ok: false };
       Promise.all([fetch(`stromy/${s}.json${VER}`).then((r) => r.json()), new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = `stromy/${s}.png${VER}`; })])
-        .then(([m, im]) => Object.assign(STROMY[s], m, { im, ok: !!m.druhy })).catch(() => {});
+        .then(([m, im]) => { Object.assign(STROMY[s], m, { im, ok: !!m.druhy }); occlusionRevision++; }).catch(() => {});
     }
     return STROMY[s].ok ? STROMY[s] : null;
   };

@@ -49,6 +49,11 @@ jiné město. Komunikuj česky, věcně, a před dlouhými kroky řekni, kolik b
    labutě a volavky (v zimě racky na ledu)?“ Když ano, zapiš `assets/doplnky/ptaci.json` s `{}`: vodu vezme z dat mapy
    (rybníky od 0,5 ha, jiný práh `rybniky_ha`); rybník, kde ptáky nechce, vynechá `"vynechat": [[lat, lon]]`. Volavky
    potřebují `nastroje/rakosi.py`. Render není potřeba, viz Ptáci níže.
+   **Žáby u vody:** když jsou v mapě rybníky, jezera nebo mokřady, zeptej se: „Chceš u vody ilustrační žáby
+   s občasnými skoky (bez zvuků, jen zblízka a mimo zimu)?“ Když ano, zapiš `assets/doplnky/zaby.json`
+   s `{}`; pro mokřady bez vodních dat lze přidat ruční `mista` [[lat, lon]]. Stačí `overlay.py`, nový render
+   není potřeba. Zapnutí, vynechané vody a limity jsou v `doplnky/zaby/README.md`; popis mapy má žáby
+   označit jako ilustrační.
    **Potoky:** zeptej se: „Chceš na mapě kreslit i potoky?“ Řeky se kreslí vždy, potoky jen s `"potoky": true`
    v `mesto.json`. Hodí se hlavně pro menší obce, kde je potok dominantou. Ve velkém městě často vedou pod zemí a mohly
    by se kreslit přes silnice a parkoviště (schovají se jen pod budovami); na velkém městě to zatím není vyzkoušené.

@@ -56,23 +56,43 @@
         const target = api.toImg(q[0] + Math.cos(i * 2.399963), q[1] + Math.sin(i * 2.399963), z);
         return { q, ip, facing: target[0] >= ip[0] ? 1 : -1 };
       });
+      let cursor = 0, frameNumber = 0;
       unsub = api.onFrame((ctx, view) => {
         if (view.season === 'winter' || view.snowy || document.getElementById('l-people')?.checked === false) return;
         const u = unit * view.sx;
         if (u < 0.3) return;
         const list = [], now = Date.now() / 1000, night = Math.round(Math.min(1, Math.max(0, view.night)) * 5) / 5;
-        for (let i = 0; i < spots.length; i++) {
+        const revision = api.getOcclusionRevision();
+        const presentation = `${view.sx}|${view.season}|${night}|${revision}`;
+        const start = cursor;
+        let refreshed = frameNumber++ % 3 !== 0;
+        for (let n = 0; n < spots.length; n++) {
+          const i = (start + n) % spots.length;
           const { q, ip, facing } = spots[i];
           if ((view.eco && i % 3 !== 0) || !view.vis(ip[0], ip[1], 30) || !loadTrees(i)) continue;
-          const [x, y, h, jump, dir] = pose(q, i, now), z = api.gz(x, y) + h;
-          if (api.occluded(x, y, z + 0.12)) continue;
+          if (refreshed) {
+            const cache = spots[i].cache;
+            if (cache?.presentation === presentation) list.push({ p: cache.p, image: cache.image });
+            continue;
+          }
+          const [x, y, h, jump, dir] = pose(q, i, Math.floor(now * 10) / 10), z = api.gz(x, y) + h;
           const p = api.toImg(x, y, z), key = `${jump}|${dir * facing}|${night}`;
           if (!sprites.has(key)) sprites.set(key, sprite(jump, dir * facing, night));
-          list.push({ x, y, z, p, image: sprites.get(key) });
+          const signature = `${x}|${y}|${z}|${key}|${presentation}`;
+          let cache = spots[i].cache;
+          if (!cache || cache.signature !== signature || now - cache.time >= 2 || now < cache.time) {
+            // Nejvýš jeden drahý ořez za tři snímky, spravedlivě po místech.
+            const image = cache?.image || document.createElement('canvas');
+            api.drawOccluded(sprites.get(key), p[0] - 8 * unit, p[1] - 9 * unit, 16 * unit, 12 * unit, x, y, z, view, image);
+            cache = spots[i].cache = { image, p, signature, presentation, time: now };
+            refreshed = true; cursor = (i + 1) % spots.length;
+          }
+          if (cache?.presentation === presentation) list.push({ p: cache.p, image: cache.image });
         }
         list.sort((a, b) => a.p[1] - b.p[1]);
-        for (const { x, y, z, p, image } of list) {
-          api.drawOccluded(image, p[0] - 8 * unit, p[1] - 9 * unit, 16 * unit, 12 * unit, x, y, z, view);
+        for (const { p, image } of list) {
+          ctx.drawImage(image, Math.round(view.ox + (p[0] - 8 * unit) * view.sx),
+            Math.round(view.oy + (p[1] - 9 * unit) * view.sx));
         }
       }, { layer: 'world' });
     },

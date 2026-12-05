@@ -11,6 +11,8 @@ from shapely.geometry import LineString, Point, Polygon
 
 # Celý skok (0,6 m) i tělo musí zůstat na bezpečném místě, včetně zaokrouhlení poloh.
 VOLNO = 1.1
+# treeShapes prohledává buňky 16 m: -4 až +2 v každé ose. 114 m kryje i skok a diagonálu.
+DOSAH_STROMU = 114.0
 
 
 def konfigurace(raw):
@@ -67,6 +69,7 @@ def mista(vody, mapa, prekazky=(), rucne=(), maximum=32, auto=True):
             if p.geom_type != 'Polygon':
                 continue
             edge = LineString(p.exterior.coords)
+            outer = Polygon(p.exterior)
             # Omezený počet kandidátů i pro velmi dlouhý břeh; ostrovy nejsou automatická místa.
             count = min(256, max(1, int(edge.length / 15)))
             for i in range(count):
@@ -81,7 +84,8 @@ def mista(vody, mapa, prekazky=(), rucne=(), maximum=32, auto=True):
                 c = edge.interpolate(d)
                 nx, ny = -dy / length, dx / length
                 for side in (1, -1):
-                    if pridej(c.x + side * nx * 2, c.y + side * ny * 2):
+                    x, y = c.x + side * nx * 2, c.y + side * ny * 2
+                    if not outer.covers(Point(x, y)) and pridej(x, y):
                         break
     return out
 
@@ -103,7 +107,7 @@ def build_overlay(ctx):
         return False
     centers = [geo.chunk_center(c) for c in geo.CHUNKS]
     mapa = shapely.union_all([shapely.box(x - geo.HALF, y - geo.HALF, x + geo.HALF, y + geo.HALF) for x, y in centers])
-    okoli = shapely.union_all([*lakes, *[Point(q) for q in rucne]]).buffer(40)
+    okoli = shapely.union_all([*lakes, *[Point(q) for q in rucne]]).buffer(DOSAH_STROMU + 2)
     prekazky, trees = [], {}
     for c in geo.CHUNKS:
         ox, oy = geo.chunk_center(c)
@@ -141,7 +145,7 @@ def build_overlay(ctx):
     out = {'mista': spots, 'stromy': {}, 'st': [[] for _ in spots]}
     near = shapely.STRtree([Point(q) for q in spots])
     for c, ts in trees.items():
-        ts = [t for t in ts if len(near.query(Point(t[:2]), 'dwithin', 30))]
+        ts = [t for t in ts if len(near.query(Point(t[:2]), 'dwithin', DOSAH_STROMU))]
         if not ts:
             continue
         target = Path(ctx['site_dir'], 'doplnky', 'zaby')
@@ -151,6 +155,6 @@ def build_overlay(ctx):
         (target / f'stromy_{key}.json').write_text(txt, encoding='utf-8')
         out['stromy'][key] = hashlib.sha256(txt.encode()).hexdigest()[:12]
         for i, q in enumerate(spots):
-            if any(math.hypot(t[0] - q[0], t[1] - q[1]) <= 30 for t in ts):
+            if any(math.hypot(t[0] - q[0], t[1] - q[1]) <= DOSAH_STROMU for t in ts):
                 out['st'][i].append(key)
     return out
