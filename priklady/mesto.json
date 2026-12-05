@@ -1,12 +1,12 @@
 {
  "nazev": "Chrastava",
- "titulek": "Izometrická Chrastava",
+ "titulek": "Izometrijska mapa Chrastava",
  "h1": [
-  "Izometrická",
+  "Izometrijska mapa",
   "Chrastava"
  ],
- "podtitul": "Chrastava z otevřených dat, ve stylu SimCity 2000.",
- "popis": "Izometrická pixel-art mapa: Chrastava ve stylu SimCity 2000. Roční období, den a noc, počasí a příběhy míst.",
+ "podtitul": "Chrastava na osnovu otvorenih podataka, u stilu SimCity 2000.",
+ "popis": "Izometrijska piksel-art mapa: Chrastava u stilu SimCity 2000. Godišnja doba, dan i noć, vremenske prilike i priče o mestima.",
  "url": "",
  "stred": [14.959788, 50.817584],
  "polovina": 1150.0,

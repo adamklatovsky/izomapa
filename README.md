@@ -1,5 +1,22 @@
 # izomapa
 
+## Srbská verze rozhraní
+
+Tento fork generuje ovládání mapy, nápovědu, karty budov a hlášky v **srbské latince** (`sr-Latn`).
+Překlady jsou v `web/app.html`, `web/js/` a `build_html.py`; nejde o ruční úpravu vygenerovaného `site/index.html`.
+Názvy míst, adresy, vlastní příběhy a texty doplňků zůstávají v původních datech. Texty města (`titulek`, `h1`,
+`podtitul`, `popis`) v existujícím `mesto.json` přeložte zvlášť; nové město je dostane srbsky.
+Kredit autora a odkazy na zdroje dat zůstávají zachované. Překlad rozhraní nemění dostupnost geografických dat.
+
+Po aktualizaci obnovte HTML, bez stahování dat nebo nového renderu:
+
+```powershell
+$env:PYTHONUTF8 = '1'
+.\.venv\Scripts\python.exe .\build_html.py
+```
+
+Pokud používáte hlášení nepřesností, aktualizujte také server z `hlaseni/`, aby vracel srbské chybové zprávy.
+
 Izometrická pixel-art mapa českého města z otevřených dat, ve stylu SimCity 2000. Celé město s budovami, výškami
 změřenými laserem, lesy, poli, ročními obdobími, nocí, počasím a MHD podle jízdních řádů.
 

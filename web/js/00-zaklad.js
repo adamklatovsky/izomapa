@@ -8,8 +8,8 @@
   const [TILES, OV] = await Promise.all([getJson('tiles.json'), getJson('overlay.json')]).catch((e) => {
     console.error(e);                                      // výpadek sítě nebo serveru: místo věčného „Načítám mapu…“ říct, co dělat
     const l = document.getElementById('loading'), b = document.createElement('button');
-    b.className = 'px-btn'; b.type = 'button'; b.textContent = 'Zkusit znovu'; b.addEventListener('click', () => location.reload());
-    const t = document.createElement('p'); t.textContent = 'Mapu se nepodařilo načíst. Zkontrolujte připojení k internetu a zkuste to znovu.';
+    b.className = 'px-btn'; b.type = 'button'; b.textContent = 'Pokušaj ponovo'; b.addEventListener('click', () => location.reload());
+    const t = document.createElement('p'); t.textContent = 'Mapa nije učitana. Proverite internet vezu i pokušajte ponovo.';
     t.style.cssText = 'max-width: 32ch; margin: 0; text-align: center';
     l.replaceChildren(t, b); l.style.cssText = 'pointer-events: auto; align-content: center; gap: 16px; padding: 16px';
     return [];

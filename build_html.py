@@ -62,7 +62,7 @@ def ikony_a_manifest(M):
     for size, maskable, out in [(180, False, 'apple-touch-icon.png'), (192, False, 'icon-192.png'), (512, False, 'icon-512.png'),
                                 (192, True, 'icon-maskable-192.png'), (512, True, 'icon-maskable-512.png')]:
         if not os.path.exists(f'site/{out}'): ikona(size, maskable, f'site/{out}')
-    json.dump({'name': M['titulek'], 'short_name': M['nazev'], 'description': M['popis'], 'lang': 'cs', 'start_url': './', 'scope': './',
+    json.dump({'name': M['titulek'], 'short_name': M['nazev'], 'description': M['popis'], 'lang': 'sr-Latn', 'start_url': './', 'scope': './',
                'display': 'standalone', 'orientation': 'any', 'background_color': '#1b2333', 'theme_color': '#1b2333',
                'icons': [{'src': f'icon-{s}.png', 'sizes': f'{s}x{s}', 'type': 'image/png'} for s in (192, 512)]
                         + [{'src': f'icon-maskable-{s}.png', 'sizes': f'{s}x{s}', 'type': 'image/png', 'purpose': 'maskable'} for s in (192, 512)]},
@@ -98,20 +98,20 @@ def postav_stranku(M, html_out='site/index.html', og_cesta='og.jpg', je_obec=Fal
         'VANOCE': json.dumps(M.get('vanoce') or None),                 # termín vánoční vrstvy {"od": "11-11", "do": "01-06"} (assets/vanoce.json)
         'OBEC': json.dumps(M.get('nazev') if je_obec else None, ensure_ascii=False),
         'VLAK': json.dumps({'vychozi': (M.get('vlak') or {}).get('vychozi', 'regionova') if isinstance(M.get('vlak'), dict) else M.get('vlak', 'regionova'), 'linky': M['vlak'].get('linky', {}) if isinstance(M.get('vlak'), dict) else {}}),
-        'DOPRAVA_ZDROJ': ', intenzity dopravy © <a href="https://www.rsd.cz/silnice-a-dalnice/scitani-dopravy" target="_blank" rel="noopener">ŘSD ČR</a> (Celostátní sčítání dopravy)' if M.get('doprava') else '',
-        'RUIAN_ZDROJ': ', typy budov z RÚIAN' if os.path.exists('assets/ruian_budovy.json') else '',
-        'VITR_ZDROJ': ', ' + ('počasí a vítr' if M.get('pocasi') and M.get('vitr') else 'počasí' if M.get('pocasi') else 'vítr') + ' © <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)' if M.get('vitr') or M.get('pocasi') else '',
+        'DOPRAVA_ZDROJ': ', intenzitet saobraćaja © <a href="https://www.rsd.cz/silnice-a-dalnice/scitani-dopravy" target="_blank" rel="noopener">ŘSD ČR</a> (Nacionalno brojanje saobraćaja)' if M.get('doprava') else '',
+        'RUIAN_ZDROJ': ', tipovi zgrada iz RÚIAN' if os.path.exists('assets/ruian_budovy.json') else '',
+        'VITR_ZDROJ': ', ' + ('vremenske prilike i vetar' if M.get('pocasi') and M.get('vitr') else 'vremenske prilike' if M.get('pocasi') else 'vetar') + ' © <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0)' if M.get('vitr') or M.get('pocasi') else '',
         # další zdroje dat města (mesto.json "dalsi_zdroje": [{"text": "…", "url": "…"}]), např. pasporty a technická mapa města
         # odkaz jen http(s) (javascript: apod. zůstane holým textem), bez "text" se ukáže adresa
         'DALSI_ZDROJE': ''.join(f', <a href="{E(z["url"])}" target="_blank" rel="noopener">{E(z.get("text") or z["url"])}</a>'
                                 if re.match(r'https?://', z.get('url') or '', re.I) else f', {E(z.get("text") or z.get("url"))}'
                                 for z in ({'text': z} if isinstance(z, str) else z or {} for z in (M.get('dalsi_zdroje') or []))
                                 if z.get('text') or z.get('url')),
-        'PLUHY_ZDROJ': ', sypače zimní údržby © <a href="https://udrzba.rsd.cz/" target="_blank" rel="noopener">ŘSD ČR</a>' if M.get('pluhy', False) else '',
-        'LETADLA_ZDROJ': ', letadla © <a href="https://adsb.lol/" target="_blank" rel="noopener">adsb.lol</a> (ODbL)' if M.get('letadla', False) else '',
+        'PLUHY_ZDROJ': ', vozila zimske službe © <a href="https://udrzba.rsd.cz/" target="_blank" rel="noopener">ŘSD ČR</a>' if M.get('pluhy', False) else '',
+        'LETADLA_ZDROJ': ', avioni © <a href="https://adsb.lol/" target="_blank" rel="noopener">adsb.lol</a> (ODbL)' if M.get('letadla', False) else '',
         'MHD_ZDROJ': ('' if not (mhd.get('gtfs') and mhd.get('zdroj')) else
-                      f', jízdní řády MHD © <a href="{E(mhd["zdroj_url"])}" target="_blank" rel="noopener">{E(mhd["zdroj"])}</a>'
-                      if re.match(r'https?://', mhd.get('zdroj_url') or '', re.I) else f', jízdní řády MHD © {E(mhd["zdroj"])}'),
+                      f', red vožnje javnog prevoza © <a href="{E(mhd["zdroj_url"])}" target="_blank" rel="noopener">{E(mhd["zdroj"])}</a>'
+                      if re.match(r'https?://', mhd.get('zdroj_url') or '', re.I) else f', red vožnje javnog prevoza © {E(mhd["zdroj"])}'),
     }
     app = re.sub(r'\{\{(\w+)\}\}', lambda m: fill[m.group(1)], SABLONA)
     og = f'''<meta property="og:image" content="{E(obrazek_url)}">
@@ -121,12 +121,12 @@ def postav_stranku(M, html_out='site/index.html', og_cesta='og.jpg', je_obec=Fal
 <meta name="twitter:image" content="{E(obrazek_url)}">
 ''' if site_url else ''
     LD = json.dumps({'@context': 'https://schema.org', '@type': 'WebApplication', 'name': M['titulek'], 'description': M['popis'],
-                     'inLanguage': 'cs', 'applicationCategory': 'TravelApplication', 'operatingSystem': 'Web',
+                     'inLanguage': 'sr-Latn', 'applicationCategory': 'TravelApplication', 'operatingSystem': 'Web',
                      'spatialCoverage': {'@type': 'Place', 'name': M['nazev']},
                      'isBasedOn': ['https://www.openstreetmap.org/', 'https://overturemaps.org/', 'https://geoportal.cuzk.cz/']},
                     ensure_ascii=False)
     head = f'''<!doctype html>
-<html lang="cs">
+<html lang="sr-Latn">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -139,7 +139,7 @@ def postav_stranku(M, html_out='site/index.html', og_cesta='og.jpg', je_obec=Fal
 <meta property="og:description" content="{E(M['popis'])}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{E(M['titulek'])}">
-<meta property="og:locale" content="cs_CZ">
+<meta property="og:locale" content="sr_RS">
 {og}<script type="application/ld+json">{LD}</script>
 <style>:root{{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}}body{{margin:0;font:14px system-ui}}[hidden]{{display:none!important}}</style>
 '''

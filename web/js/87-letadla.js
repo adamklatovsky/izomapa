@@ -165,7 +165,7 @@
       if (MHD.follow !== null) MHD.follow = null;
       $('follow').hidden = false;
       const b = document.createElement('b'); b.textContent = `✈️ Let ${p.callsign}`;
-      $('followTxt').replaceChildren(b, ` · ${p.name || p.model || (p.cat === 'jet' ? 'Dopravní letadlo' : 'Sportovní letadlo')} · Výška: ${Math.round(p.alt)} m (${Math.round(p.alt * 3.2808)} ft) · Rychlost: ${Math.round(p.speed * 3.6)} km/h`);
+      $('followTxt').replaceChildren(b, ` · ${p.name || p.model || (p.cat === 'jet' ? 'Putnički avion' : 'Sportski avion')} · Visina: ${Math.round(p.alt)} m (${Math.round(p.alt * 3.2808)} ft) · Brzina: ${Math.round(p.speed * 3.6)} km/h`);
       closeCard();
     } else {
       $('follow').hidden = true;

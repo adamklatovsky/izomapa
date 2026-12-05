@@ -20,4 +20,17 @@ odpoved=()=>{throw new TypeError('offline');};await loadAddr();assert.equal(inde
 odpoved=()=>({json:async()=>[['Hlavní 1','c0_0',1,2,0],[null]]});await loadAddr();assert.equal(index.length,0,'vadný soubor nesmí přidat část adres');
 odpoved=()=>({json:async()=>[['Hlavní 1','c0_0',1,2,0],['Nádraží','c0_0',3,4,1,'zastávka']]});await loadAddr();await loadAddr();
 assert.deepEqual(index.map(r=>r.label+'/'+r.kind),['Hlavní 1/adresa','Nádraží/zastávka']);
+// Srbská latinka v hledání: đ se na rozdíl od č/ć/š/ž nerozkládá přes NFD.
+const normSrc=js.match(/const norm = [^\n]+;/)?.[0];assert.ok(normSrc);
+const norm=Function(normSrc+' return norm;')();
+for(const [a,b] of [['Đorđa','Djordja'],['Čaršija','Carsija'],['Ćuprija','Cuprija'],['Šarampov','Sarampov']])assert.equal(norm(a),norm(b));
+// Překlad karty nemění jméno, adresu ani třídu ve scéně (kostel stále potřebuje věž).
+const typeSrc=js.match(/const BUILDING_TYPES = \{[\s\S]*?const buildingType = [^\n]+;/)?.[0];assert.ok(typeSrc);
+const cardSrc=js.match(/function showBuilding\(b\) \{[\s\S]*?\n  \}/)?.[0];assert.ok(cardSrc);
+let card;
+const showBuilding=Function('state','placeOf','placeByName','DEV','showCard','setReport',typeSrc+cardSrc+' return showBuilding;')({},()=>null,{},false,(c)=>{card=c;},()=>{});
+const building={cls:'kostel',addr:['Šarampov 1'],lon:19.65,lat:43.39,id:'c0_0:1'};
+showBuilding(building);assert.equal(card.title,'Crkva');assert.equal(building.cls,'kostel');assert.deepEqual(card.rows[0],['Adresa','Šarampov 1']);
+showBuilding({...building,name:'Crkva Svetog Vasilija'});assert.equal(card.title,'Crkva Svetog Vasilija');assert.deepEqual(card.rows[1],['Tip','crkva']);
+showBuilding({...building,cls:'Muzej'});assert.equal(card.title,'Muzej');
 console.log('OK: posun pražského data o den, pořadí všech druhů v hledání, načtení adres po chybě sítě');

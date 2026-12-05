@@ -138,13 +138,13 @@ def rod(nazev):
     return 'ý'
 
 
-adj = f'Izometrick{rod(NAZEV)}'
+adj = 'Izometrijska mapa'
 mesto = {
     'nazev': NAZEV,
     'titulek': f'{adj} {NAZEV}',
     'h1': [adj, NAZEV],
-    'podtitul': f'{NAZEV} z otevřených dat, ve stylu SimCity 2000.',
-    'popis': f'Izometrická pixel-art mapa: {NAZEV} ve stylu SimCity 2000. Roční období, den a noc, počasí a příběhy míst.',
+    'podtitul': f'{NAZEV} na osnovu otvorenih podataka, u stilu SimCity 2000.',
+    'popis': f'Izometrijska piksel-art mapa: {NAZEV} u stilu SimCity 2000. Godišnja doba, dan i noć, vremenske prilike i priče o mestima.',
     'url': '',
     'stred': [round(lon0, 6), round(lat0, 6)],
     'polovina': HALF,

@@ -33,11 +33,11 @@ async function isAdmin(req, env) {
 
 async function report(req, env) {
   // bez tajné soli by šlo z uniklé databáze dopočítat IP adresy z otisků, proto se nic neuloží (správce: npx wrangler secret put SALT)
-  if (!env.SALT) return json({ ok: false, err: 'salt', msg: 'Hlášení teď nejde přijmout, server mapy není dokončený. Zkuste to prosím později.' }, 503);
+  if (!env.SALT) return json({ ok: false, err: 'salt', msg: 'Prijave trenutno nisu dostupne jer server mape nije podešen. Pokušajte kasnije.' }, 503);
   let d; try { d = await req.json(); } catch { return json({ ok: false, err: 'bad json' }, 400); }
   const target = String(d.target || '').slice(0, 80), note = String(d.note || '').trim().slice(0, 500), kind = 'text';
-  if (!/^(b:[0-9a-f-]{36}|c-?\d+_-?\d+:\d+|pt:-?[\d.]+,-?[\d.]+)$/.test(target)) return json({ ok: false, err: 'bad input', msg: 'Hlášení nejde přiřadit k místu na mapě.' }, 400);
-  if (note.length < 3) return json({ ok: false, err: 'short', msg: 'Napište prosím, co tu nesedí (aspoň pár slov).' }, 400);
+  if (!/^(b:[0-9a-f-]{36}|c-?\d+_-?\d+:\d+|pt:-?[\d.]+,-?[\d.]+)$/.test(target)) return json({ ok: false, err: 'bad input', msg: 'Prijavu nije moguće povezati sa mestom na mapi.' }, 400);
+  if (note.length < 3) return json({ ok: false, err: 'short', msg: 'Opišite šta nije tačno (bar nekoliko reči).' }, 400);
   if (env.TURNSTILE_SECRET) {
     const f = new FormData(); f.append('secret', env.TURNSTILE_SECRET); f.append('response', String(d.token || '')); f.append('remoteip', req.headers.get('cf-connecting-ip') || '');
     const r = await (await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: f })).json();
@@ -53,10 +53,10 @@ async function report(req, env) {
       SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM reports WHERE dev = ? AND created > datetime('now', '-1 hour')) < 3`)
       .bind(target, String(d.title || '').slice(0, 120), kind, note, +d.lon || null, +d.lat || null, who, dev, dev).run();
   } catch (e) {
-    if (String(e).includes('UNIQUE')) return json({ ok: false, err: 'dup', msg: 'Tohle místo jste dnes už nahlásili, děkuji.' }, 409);
+    if (String(e).includes('UNIQUE')) return json({ ok: false, err: 'dup', msg: 'Ovo mesto ste već prijavili danas. Hvala.' }, 409);
     throw e;
   }
-  if (!ins.meta.changes) return json({ ok: false, err: 'limit', msg: 'Z tohoto zařízení přišla za poslední hodinu už 3 hlášení. Zkuste to prosím později.' }, 429);
+  if (!ins.meta.changes) return json({ ok: false, err: 'limit', msg: 'Sa ovog uređaja su već poslate 3 prijave u poslednjih sat vremena. Pokušajte kasnije.' }, 429);
   // otisk zařízení je potřeba jen hodinu kvůli limitu, déle by propojoval hlášení jednoho člověka napříč dny
   await env.DB.prepare("UPDATE reports SET dev = NULL WHERE dev IS NOT NULL AND created <= datetime('now', '-1 hour')").run();
   return json({ ok: true });
