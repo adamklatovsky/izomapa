@@ -325,7 +325,7 @@
         konecStavby(); vlastni = d; vybrana = d; otevri();
       });
       async function zOdkazu(kod) {                               // #rallye=<kód>: body z odkazu, cesta po silnicích se spočítá znovu
-        const p = TRATE.find((d) => d.id.replace(/-\d+$/, '') === kod); if (p) { vybrana = p; return true; }   // připravená trať jménem (#rallye=<id> nebo ?trat=<id>); číslo verze v id se mění
+        const p = TRATE.find((d) => d.id === kod || d.id.replace(/-\d+$/, '') === kod); if (p) { vybrana = p; return true; }   // připravená trať jménem (#rallye=<id> nebo ?trat=<id>); číslo verze v id se mění
         const t = T.dekod(kod); if (!t) return false;
         const kola = t.okruh ? t.kola : 1, k = T.kod(t.body, kola, t.okruh);      // víc kol jen na okruhu
         const d = await pripravTrat({ id: 'v-' + T.otisk(k), nazev: 'Sdílená trať', popis: 'Trať z odkazu.', kola, okruh: t.okruh, body: t.body, kod: k });

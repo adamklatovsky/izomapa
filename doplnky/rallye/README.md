@@ -11,18 +11,22 @@ nová fyzika, model vozu, zvuky, trať za domy a stromy, rozpis zatáček, pří
 ## Co umí
 - **Tratě:** připravené ze souboru města, vlastní postavená klikáním a sdílená odkazem `#rallye=<kód>`. Okno ukáže trať na mapě,
   délku, stoupání, počet zatáček a čas automatického jezdce k pokoření. Volná jízda začíná tam, kam hráč klikne do mapy.
+  Připravená trať jde poslat přímo odkazem `#rallye=<id>` nebo `?trat=<id>` (číslo verze na konci id lze vynechat: `#rallye=namesti`).
 - **Stavba trati:** každý klik přidá bod a trať se k němu dovede po silnicích. Trať se nikdy neotáčí na místě, okruh se na start
   vrací jinou cestou. V každém kliknutém bodě je při jízdě brána s mezičasem. Víc kol jen na okruhu.
 - **Fyzika:** arkádový model, ať to baví i bez tréninku. Vůz jede tam, kam míří, do smyku jde jen ruční brzdou. Přilnavost podle
   povrchu (asfalt, dlažba pěších zón, šotolina polních cest, tráva) a podle mapy: déšť = mokro, zima = sníh. Kopce z terénu, skoky.
-- **Svět:** domy a kmeny stromů jsou překážky, v rybníku jízda končí koupelí. Po dobu jízdy je vypnutá doprava a chodci.
+- **Svět:** domy jsou překážky, v rybníku jízda končí koupelí. Kmeny stromů zastaví jen ve volné jízdě a na vlastní trati, na
+  připravených tratích se společnou tabulkou ne (ať o pořadí nerozhoduje strom z dat). Po dobu jízdy je vypnutá doprava, chodci
+  i popisky ulic.
 - **Trať za domy a stromy:** na viditelné silnici plná čára, za domem přerušovaná s okraji silnice, za stromy celá silnice
   nakreslená přes koruny (stromy jsou v dlaždicích napevno).
 - **Jízda po trati:** postup se počítá do 16 m od čáry, zkratky ne. Mimo trať se rozsvítí červené hlášení a na mapě bliká značka,
   kam se vrátit; návrat tlačítkem nebo klávesou R stojí 5 s.
 - **Přístroje:** čas, odstup od soupeře, mezičasy, rozpis dvou nejbližších zatáček (šipka natočená podle směru trati na
-  obrazovce, 1 nejostřejší až 6 rychlá), rychloměr. Na mobilu tlačítka dole a náhled trati z okna.
-- **Soupeř:** přízrak vlastní nejlepší jízdy, se serverem nejrychlejší jízda ze společné tabulky, jinak automatický jezdec.
+  obrazovce, 1 nejostřejší až 6 rychlá), rychloměr. Na mobilu tlačítka dole a náhled trati z okna,
+  na telefonu naležato vlastní rozložení s větším záběrem.
+- **Soupeř:** přízrak (jede plynule po vyhlazené stopě) vlastní nejlepší jízdy, se serverem nejrychlejší jízda ze společné tabulky, jinak automatický jezdec.
 - **Zvuk:** motor, gumy, povrch, rány. Vše vyrobené v prohlížeči (Web Audio), žádné soubory. Klávesa M nebo tlačítko ho vypne.
 
 Ovládání: šipky nebo WASD, mezerník ruční brzda, R zpět na trať (+5 s), Enter znovu od startu, M zvuk, Esc konec.
