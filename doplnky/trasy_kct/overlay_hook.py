@@ -1,6 +1,7 @@
 """Turistické trasy KČT (doplněk): z assets/doplnky/trasy_kct.json (nastroje/trasy_kct.py) udělá čáry ve světě (m): souběh tras
 na společné cestě rozestoupí vedle sebe a vynechá kusy pod korunami stromů (data čtverců stromy lesa nemají, prohlížeč by
-čáru nakreslil přes les, proto je označí `les` a prohlížeč je kreslí poloprůhledně přes koruny). Rozcestníky (assets/rozcestniky.json) pošle kvůli kliknutí: na ně má přednost karta rozcestníku."""
+čáru nakreslil přes les, proto je označí `les` a prohlížeč je kreslí poloprůhledně přes koruny). Rozcestníky KČT ze stejného souboru
+pošle jako body ve světě s názvem a výškou (prohlížeč je kreslí jako sloupek se žlutými tabulkami)."""
 from __future__ import annotations
 
 import hashlib
@@ -86,7 +87,8 @@ def postav(raw: dict[str, Any], to_local, zakryto=None) -> dict[str, Any]:
                         us['les'] = 1                      # pod korunami: prohlížeč kreslí poloprůhledně přes stromy
                     useky.append(us)
     trasy = [{k: t.get(k, '') for k in ('nazev', 'ref', 'barva', 'druh')} for t in raw.get('trasy') or []]
-    return {'trasy': trasy, 'useky': [u for u in useky if u['t'] < len(trasy)]}
+    rozc = [[*(round(v, 1) for v in to_local(r[0], r[1])), r[2] if len(r) > 2 else '', r[3] if len(r) > 3 else None] for r in raw.get('rozcestniky') or []]
+    return {'trasy': trasy, 'useky': [u for u in useky if u['t'] < len(trasy)], 'rozc': rozc}
 
 
 def na_ctverce(useky: list[dict], half: float) -> tuple[dict[str, list[dict]], int]:
@@ -106,7 +108,7 @@ def build_overlay(ctx: dict[str, Any]) -> dict[str, Any] | bool:
     if not f.is_file():
         return False
     raw = json.loads(f.read_text(encoding='utf-8'))
-    if raw.get('enabled', True) is False or not raw.get('useky'):
+    if raw.get('enabled', True) is False or not (raw.get('useky') or raw.get('rozcestniky')):
         return False
     import geo                                            # až tady: testy hooku běží bez města
     import shapely
@@ -114,10 +116,7 @@ def build_overlay(ctx: dict[str, Any]) -> dict[str, Any] | bool:
     zak = koruny([shapely.LineString([loc(la, lo) for la, lo in u['l']]) for u in raw['useky'] if len(u.get('l') or []) > 1],
                  geo.CHUNKS, geo.chunk_dir, geo.chunk_center, geo.HALF, geo.view) if ctx.get('build_dir') else None
     out = postav(raw, loc, zak)
-    rz = Path(ctx['assets_dir'], 'rozcestniky.json')
-    if rz.is_file():                                      # volitelné: jen polohy, ať klik na rozcestník trasa nepřebije
-        out['rozc'] = [[round(v, 1) for v in loc(r[0], r[1])] for r in json.loads(rz.read_text(encoding='utf-8'))]
-    if not out['useky']:
+    if not out['useky'] and not out['rozc']:
         return False
     # úseky po čtvercích do site/doplnky/trasy_kct/useky_<i>_<j>.json (prohlížeč je stáhne, až jsou vidět zblízka), v overlay.json
     # jen otisk souboru (verze v adrese), polovina čtverce a přesah úseku za čtverec
@@ -143,6 +142,8 @@ if __name__ == '__main__':                                # rychlá kontrola bez
     o = postav(raw, lambda la, lo: (lo * 70000, la * 111000), lambda x, y: 30 < x < 40)   # 70 m, uprostřed pod korunou: 3 kusy na trasu
     assert [u.get('les', 0) for u in o['useky']] == [0, 1, 0] * 2 and all(len(u['p']) >= 2 for u in o['useky']), o
     assert o['useky'][0]['p'][-1] == o['useky'][1]['p'][0], o                              # kusy na sebe navazují
+    o = postav({'rozcestniky': [[0.001, 0.002, 'U Lípy', 512], [0, 0]]}, lambda la, lo: (lo * 70000, la * 111000))
+    assert o['rozc'] == [[140.0, 111.0, 'U Lípy', 512], [0.0, 0.0, '', None]] and not o['useky'], o
     c, pr = na_ctverce([{'t': 0, 'p': [[-10, 0], [30, 8]]}, {'t': 0, 'p': [[1100, 0], [1300, 0]]}, {'t': 0, 'p': [[0, -1200], [0, -1100]]}], 1150)
     assert sorted(c) == ['0_0', '1_0'] and len(c['0_0']) == 2 and pr == 100, (c, pr)   # střed druhého úseku (1200) je už ve čtverci 1, třetího (-1150) na hraně patří do 0
     print('ok')

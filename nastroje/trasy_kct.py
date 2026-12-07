@@ -1,8 +1,9 @@
 # značené turistické trasy KČT z OpenStreetMap (Overpass, ODbL, bez registrace) -> assets/doplnky/trasy_kct.json (zapne doplněk trasy_kct)
 # relace route=hiking s kct_<barva> nebo operator=cz:KČT, bez naučných stezek (jiná značka); úseky po společných cestách,
-# ať prohlížeč souběh tras nakreslí vedle sebe: {"trasy": [{nazev, ref, barva, druh, osm}], "useky": [{"t": [index trasy], "l": [[lat, lon]…]}]}
+# ať prohlížeč souběh tras nakreslí vedle sebe: {"trasy": [{nazev, ref, barva, druh, osm}], "useky": [{"t": [index trasy], "l": [[lat, lon]…]}],
+# "rozcestniky": [[lat, lon, název, výška m n. m. nebo null]]} (rozcestníky KČT: tourism=information + information=guidepost)
 # spouštět z kořene repa: python nastroje/trasy_kct.py
-import json, os, sys; sys.path.insert(0, '.')
+import json, os, re, sys; sys.path.insert(0, '.')
 import shapely
 from shapely.ops import linemerge
 import geo
@@ -30,13 +31,21 @@ def kusy(geom):
     return out
 
 
+def rozcestnik(e):
+    """uzel OSM rozcestníku -> [lat, lon, název, výška m n. m. nebo None]"""
+    tg = e.get('tags', {})
+    m = re.match(r'\s*(\d+(?:[.,]\d+)?)', tg.get('ele') or '')
+    return [round(e['lat'], 6), round(e['lon'], 6), tg.get('name') or tg.get('ref') or '', round(float(m.group(1).replace(',', '.'))) if m else None]
+
+
 if __name__ == '__main__':
     x0, y0, x1, y1 = geo.extent(geo.MARGIN + 20)
     lo0, la0 = geo.to_lonlat(x0, y0); lo1, la1 = geo.to_lonlat(x1, y1); b = f'{la0},{lo0},{la1},{lo1}'
-    d = overpass(f'[out:json][timeout:90];relation["route"="hiking"]({b});out geom({b});')
+    d = overpass(f'[out:json][timeout:90];relation["route"="hiking"]({b});out geom({b});node["tourism"="information"]["information"="guidepost"]({b});out;')
     mapa = shapely.union_all([shapely.box(cx - geo.HALF, cy - geo.HALF, cx + geo.HALF, cy + geo.HALF) for cx, cy in map(geo.chunk_center, geo.CHUNKS)])
     trasy, cesty, pryc = [], {}, []                       # cesty: id cesty OSM -> (kusy v m, indexy tras, které po ní vedou)
     for e in sorted(d['elements'], key=lambda e: e['id']):
+        if e['type'] != 'relation': continue
         tg = e.get('tags', {}); bd = barva_druh(tg)
         if not bd: pryc.append(tg.get('name') or tg.get('ref') or str(e['id'])); continue
         i = len(trasy)
@@ -59,8 +68,11 @@ if __name__ == '__main__':
     pouzite = sorted(delka)                              # trasy, které do mapy opravdu zasahují
     nove = {i: k for k, i in enumerate(pouzite)}
     for u in useky: u['t'] = [nove[i] for i in u['t']]
+    rozc = sorted(rozcestnik(e) for e in d['elements'] if e['type'] == 'node' and 'lat' in e
+                  and mapa.contains(shapely.Point(geo.to_local(e['lon'], e['lat']))))
     os.makedirs('assets/doplnky', exist_ok=True)
-    json.dump({'trasy': [trasy[i] for i in pouzite], 'useky': useky}, open('assets/doplnky/trasy_kct.json', 'w', encoding='utf-8'), ensure_ascii=False)
+    json.dump({'trasy': [trasy[i] for i in pouzite], 'useky': useky, 'rozcestniky': rozc}, open('assets/doplnky/trasy_kct.json', 'w', encoding='utf-8'), ensure_ascii=False)
     for i in pouzite: print(f"  {trasy[i]['barva']:6} {trasy[i]['druh']:18} {delka[i] / 1000:5.1f} km  {trasy[i]['nazev'] or trasy[i]['ref']}")
     uniq = sum(shapely.LineString([geo.to_local(lo, la) for la, lo in u['l']]).length for u in useky)
     print(f'tras {len(pouzite)}, úseků {len(useky)}, po trasách {sum(delka.values()) / 1000:.1f} km, v terénu {uniq / 1000:.1f} km; vynechané (ne KČT): {", ".join(pryc) or "-"}')
+    print(f'rozcestníků {len(rozc)}, s názvem {sum(1 for r in rozc if r[2])}, s výškou {sum(1 for r in rozc if r[3] is not None)}')
