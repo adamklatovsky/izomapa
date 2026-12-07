@@ -1,0 +1,8 @@
+{
+  "id": "vrtule",
+  "name": "Větrné elektrárny",
+  "version": "1.0.0",
+  "description": "Animované větrné elektrárny z OpenStreetMap: gondola se natáčí proti skutečnému větru, rotor mění otáčky podle rychlosti větru a počasí a v noci bliká červené letecké výstražné světlo.",
+  "hook": "overlay_hook.py",
+  "scripts": ["vrtule.js"]
+}

@@ -1,0 +1,10 @@
+{
+ "enabled": true,
+ "kempy": [
+  {"nazev": "Autokemp Klůček", "stany": true, "osm": "way/656657914", "web": "https://example.org/",
+   "q": [[[50.5793, 14.6716], [50.5793, 14.6745], [50.5776, 14.6745], [50.5776, 14.6716]]]},
+  {"nazev": "Kemp jen jako bod", "stany": true, "osm": "node/1", "bod": [50.5700, 14.6600]}
+ ],
+ "mista": [],
+ "ohniste": [[50.5785, 14.6730]]
+}

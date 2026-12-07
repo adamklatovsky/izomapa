@@ -12,7 +12,7 @@ Prohlížeč z toho podle skutečného času dopočítá, kde je každé vozidlo
 import csv, io, json, os, subprocess, sys, time, zipfile
 import shapely
 from nastroje.gtfs_casy import cekani_na_konecne, dopln_mezicasy, pravidelna_linka
-from geo import CHUNKS, HALF, MESTO, chunk_center, to_local
+from geo import CHUNKS, HALF, MESTO, chunk_center, chunk_dir, to_local
 
 URL = (MESTO.get('mhd') or {}).get('gtfs')
 if not URL: print('mesto.json nemá mhd.gtfs – MHD se vynechá'); sys.exit()
@@ -71,6 +71,16 @@ for r in T('stop_times'):
     td = r.get('departure_time') or ta
     st.setdefault(r['trip_id'], []).append((int(r['stop_sequence']), sec(ta) if ta else None, sec(td) if td else None, float(r.get('shape_dist_traveled') or 0), r['stop_id']))
 st = {trip_id: dopln_mezicasy(rows) for trip_id, rows in st.items()}
+# zastávka GTFS bývá v ose silnice nebo kus od stanovišť: autobusovou přichytit k bodu OSM bus_stop s podobným názvem (do 80 m)
+if os.path.exists('data_all/infrastructure.parquet'):
+    from nastroje.zastavky import osm_zastavky, prichyt
+    _druh = {}
+    for t in trips:
+        for z in st.get(t['trip_id'], []): _druh.setdefault(z[4], set()).add(KIND(int(RT[t['route_id']]['route_type'] or 3)))
+    _near = AREA.buffer(100)
+    _bus = {k: v for k, v in SXY.items() if _druh.get(k) == {3} and _near.contains(shapely.Point(v))}   # jen autobusové: tramvaj ani vlak ne na sloupek autobusu
+    print('zastávek přichycených k OSM:', prichyt(_bus, SN, osm_zastavky('data_all/infrastructure.parquet')), 'z', len(_bus))
+    SXY.update(_bus)
 if 'shapes.txt' not in zf.namelist():                      # GTFS bez tvarů tras (např. IDS JMK): trasa mezi zastávkami po silnicích z mapy
     import road_route
     near = AREA.buffer(300)
@@ -153,7 +163,7 @@ import heapq as _hq, math as _m
 _gk = lambda p: (round(p[0] / 2) * 2, round(p[1] / 2) * 2)
 _g = {}
 for _c in CHUNKS:
-    _f = 'build/info_src.json' if tuple(_c) == (0, 0) else f'build/c{_c[0]}_{_c[1]}/info_src.json'
+    _f = f'{chunk_dir(_c)}/info_src.json'
     if not os.path.exists(_f): continue
     _cx, _cy = chunk_center(_c)
     for _t in json.load(open(_f, encoding='utf-8')).get('trams') or []:

@@ -241,7 +241,6 @@
     return [ix, iy];
   }
   const goHome = (imm = false) => goView(HOME_VIEW && !HOME_ALL ? HOME_VIEW : null, imm);
-  viewer.addOnceHandler('open', () => {});
   viewer.addHandler('canvas-scroll', (e) => {
     const o = e.originalEvent;
     if (!o || o.deltaMode !== 0 || (!o.ctrlKey && Math.abs(o.deltaY) >= 50)) return;      // zub kolečka myši (velký skok): výchozí chování

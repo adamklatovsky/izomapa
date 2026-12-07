@@ -22,3 +22,17 @@ def ortofoto(f, url):
         for p in (f, tmp):
             if os.path.exists(p): os.remove(p)
     return ok
+
+
+def snimkovani(lon, lat, ua='izomapa-orto/1.0'):
+    """kdy ČÚZK místo snímkoval, z metadat listu SM5: [(rok, měsíc)] od nejstaršího, poslední je aktuální ortofoto (starší jsou
+    v archivu); [] když služba neodpoví nebo datum neuvádí"""
+    import json, re
+    url = ('https://ags.cuzk.gov.cz/arcgis/rest/services/Metadata/MapServer/13/query?geometryType=esriGeometryPoint'
+           f'&geometry={lon},{lat}&inSR=4326&outFields=datum_aktualizace&returnGeometry=false&f=json')
+    try:
+        d = json.loads(subprocess.run(['curl', '-s', '-f', '-m', '60', '-A', ua, url], capture_output=True, text=True).stdout)
+        txt = d['features'][0]['attributes']['datum_aktualizace']
+    except Exception:
+        return []
+    return [(int(r), int(m)) for r, m in re.findall(r'(\d{4}): \d{1,2}\. (\d{2})\. \d{4}', txt)]

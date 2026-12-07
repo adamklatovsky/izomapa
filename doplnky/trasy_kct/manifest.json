@@ -1,0 +1,8 @@
+{
+  "id": "trasy_kct",
+  "name": "Turistické trasy KČT",
+  "version": "1.0.0",
+  "description": "Značené turistické trasy Klubu českých turistů z OpenStreetMap jako pásová značka podél cesty (jen zblízka, vlastní přepínač „Turistické trasy“ ve Vrstvách); souběh tras vedle sebe, klik ukáže název a barvu trasy.",
+  "hook": "overlay_hook.py",
+  "scripts": ["trasy_kct.js"]
+}

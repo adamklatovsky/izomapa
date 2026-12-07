@@ -1,0 +1,8 @@
+{
+  "id": "nehody",
+  "name": "Dopravní nehody",
+  "version": "1.0.0",
+  "description": "Ilustrační scéna dopravní nehody (bourané auto, policie s majáky, někdy sanitka) na krajnici v místech, kde Policie ČR evidovala nehody (nastroje/nehody.py). Půlhodinová okna podle hodin, všichni návštěvníci vidí totéž.",
+  "hook": "overlay_hook.py",
+  "scripts": ["nehody.js"]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "rybari",
+  "name": "Rybáři",
+  "version": "1.0.0",
+  "description": "U jezera chytají ryby rybáři: na břehu na stoličce, na loďce na kotvě a v zimě na ledu u díry (ilustrační postavy, ráno a večer víc, v noci nikdo, za deště málo).",
+  "hook": "overlay_hook.py",
+  "scripts": [
+    "rybari.js"
+  ]
+}

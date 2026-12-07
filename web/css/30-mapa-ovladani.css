@@ -63,3 +63,26 @@
 .loading { position: fixed; inset: 0; display: grid; place-items: center; font-family: var(--display); color: var(--muted); z-index: 1; pointer-events: none; }
 .mbar { display: none; }
 
+
+/* statistiky správce (#heat=30) */
+.heat-box { position: fixed; right: 8px; top: 8px; z-index: 50; width: min(340px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; background: var(--panel); color: var(--ink); border: 2px solid var(--edge); box-shadow: 4px 4px 0 rgba(0,0,0,.35); font: 13px/1.4 var(--body); }
+.heat-hlava { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--panel); border-bottom: 2px solid var(--edge); }
+.heat-hlava h2 { margin: 0; font: 500 1.05rem var(--display); color: var(--lamp); }
+.heat-sbal { background: none; border: 0; color: var(--ink); font-size: 1rem; cursor: pointer; }
+.heat-telo { padding: 8px 12px 12px; display: grid; gap: 10px; }
+.heat-prep { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.heat-prep span { flex-basis: 100%; font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.heat-prep button { font: inherit; font-size: .8rem; padding: 3px 8px; background: var(--night); color: var(--ink); border: 2px solid var(--edge); cursor: pointer; }
+.heat-prep button.on { background: var(--tile); border-color: var(--tile); }
+.heat-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.heat-kpi { background: var(--night); border: 2px solid var(--edge); padding: 6px; display: grid; }
+.heat-kpi b { font: 500 1.2rem var(--display); color: var(--lamp); }
+.heat-kpi span { font-size: .72rem; color: var(--muted); }
+.heat-box h3, .heat-box summary { margin: 0; font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; cursor: pointer; }
+.heat-hodiny { display: flex; align-items: flex-end; gap: 2px; height: 48px; border-bottom: 1px solid var(--edge); }
+.heat-hodiny i { flex: 1; min-height: 1px; background: var(--grass); }
+.heat-pruhy { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; }
+.heat-pruhy li { position: relative; display: flex; justify-content: space-between; gap: 8px; padding: 2px 6px; font-size: .8rem; }
+.heat-pruhy li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); background: rgba(242, 198, 109, .18); z-index: 0; }
+.heat-pruhy span, .heat-pruhy b { position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.heat-pruhy b { font-variant-numeric: tabular-nums; color: var(--lamp); font-weight: 600; }

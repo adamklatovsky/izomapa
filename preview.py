@@ -1,6 +1,6 @@
 """Rychlý náhled celé mapy pro prohlížeč (site/preview/<sezóna>.webp + .json), zobrazí se dřív než dlaždice.
 
-python preview.py   po přerenderování a dzi.py, před ./deploy.sh
+python preview.py   po přerenderování a dzi.py (postav.sh ho pouští sám)
 """
 import json, os, subprocess, sys
 from PIL import Image

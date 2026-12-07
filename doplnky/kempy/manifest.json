@@ -1,0 +1,8 @@
+{
+  "id": "kempy",
+  "name": "Kempy",
+  "version": "1.0.0",
+  "description": "V kempech z OpenStreetMap stojí stany, karavany a obytňáky s auty; obsazenost podle ročního období a dne v týdnu, večer svítí stany a u části hoří ohníček s lidmi kolem (ilustrační, ne skutečná obsazenost).",
+  "hook": "overlay_hook.py",
+  "scripts": ["kempy.js"]
+}

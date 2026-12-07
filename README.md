@@ -105,7 +105,7 @@ nestahují).
 | automaticky z dat | ručně (s AI, podle fotek a ortofota) |
 |---|---|
 | všechny budovy z OpenStreetMap s půdorysem | tvar dominant: věže, kopule, barvy (`assets/dominanty.json`) |
-| skutečné výšky budov a tvar střech (laser ČÚZK) | příběhy míst (`mista.json`), jen když o ně požádáte |
+| skutečné výšky budov a tvar střech (výškopis ČÚZK) | příběhy míst (`mista.json`), jen když o ně požádáte |
 | les jen tam, kde opravdu je (ortofoto ČÚZK) | oprava chyb v OpenStreetMap |
 | pole s plodinou podle ročního období, louky (ZABAGED) | vlastní modely zvláštních staveb |
 | terén, voda, silnice, koleje, sjezdovky, parkoviště podle OSM | vlastní 3D modely památek s dashboardem Před / po (`pamatky/`) |
@@ -117,7 +117,7 @@ nestahují).
 | | semafory a železniční přejezdy (`nastroje/semafory.py`, `nastroje/prejezdy.py`) |
 | | skutečná letadla a živé sypače ŘSD (jen na Cloudflare, `"letadla"`, `"pluhy"`) |
 | | vánoční výzdoba: strom, kluziště, stánky, zapnutá podle data (`assets/vanoce.json`, `./vanoce.sh`) |
-| | doplňky: hra Najdeš to?, letiště s provozem malých letadel, hra Rallye se závodním autem v ulicích města (`doplnky/`) |
+| | doplňky: **hra Rallye se závodním autem v ulicích města**, hra Najdeš to?, letiště s provozem malých letadel, lodě, kajaky a koupání na jezeře, lidé na plážích, traktory a kombajny na polích, v zimě bruslaři, lední jachty a snowkiting (`doplnky/`, ilustrační provoz) |
 | | hlášení nepřesností od lidí s administrací (volitelný server, `hlaseni/`) |
 
 **Mosty a lávky** jsou skutečné 3D mostovky: nad silnicí nebo tratí mají podjezdnou výšku a nájezdy na ně vedou
@@ -178,7 +178,8 @@ postup pro agenty v [pamatky/ZADANI_MODELARE.md](pamatky/ZADANI_MODELARE.md).
 | zdroj | co z něj je | licence, povinnost |
 |---|---|---|
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) přes [Overture Maps](https://overturemaps.org/) | budovy, adresy, ulice, voda, využití území, místa | ODbL: uvést „© přispěvatelé OpenStreetMap“ |
-| [ČÚZK](https://geoportal.cuzk.cz/): DMP 1G | výšky budov a tvar střech (laserové skenování) | CC BY 4.0: uvést „© ČÚZK“ |
+| [ČÚZK](https://geoportal.cuzk.cz/): DMP OK, DMR 5G | výšky budov a tvar střech (povrch z leteckých snímků minus terén) | CC BY 4.0: uvést „© ČÚZK“ |
+| ČÚZK: DMP 1G | laser 2009–2013: stavby pod stromy, les, stromy, směr hřebene (pomocný, když se stáhne) | CC BY 4.0 |
 | ČÚZK: ortofoto | kde je les, barvy polí | CC BY 4.0 |
 | ČÚZK: ZABAGED | orná půda, louky, sady | CC BY 4.0 |
 | ČÚZK: RÚIAN (volitelné, `nastroje/ruian.py`) | typy budov a počet podlaží | CC BY 4.0 |
@@ -220,7 +221,7 @@ kreslí pás přes šev, takže na sebe navazují.
 ```
 novy_mesto.py   hranice obce -> mesto.json (střed, čtverce, výšky, texty)
 fetch_data.py   OpenStreetMap/Overture + terén, místa, části obce -> data*/
-dmp_fetch.py    listy laserového skenování ČÚZK -> build/dmp/
+dmp_fetch.py    listy výškopisu ČÚZK -> build/dmpok/ (DMP OK), build/dmr/ (DMR 5G), build/dmp/ (laser DMP 1G)
 dmp_vysky.py    změřené výšky budov -> assets/dmp_vysky.json
 nastroje/       les.py (ortofoto, maska lesa), zabaged.py (pole, louky), pole.py (pole podle barvy)
 prep.py         data -> scéna čtverce (budovy, stromy, textury terénu podle ročního období)
@@ -252,22 +253,36 @@ přepíše pro jiný hosting.
    `cp hlaseni/wrangler.example.jsonc wrangler.jsonc`, doplňte název a `npx wrangler d1 create izomapa-hlaseni`
    (vypíše `database_id`, to patří do `wrangler.jsonc`).
 3. `npx wrangler d1 migrations apply izomapa-hlaseni --remote`
-4. `npx wrangler secret put ADMIN_PASSWORD` (heslo do administrace) a `npx wrangler deploy`.
+4. `npx wrangler secret put ADMIN_PASSWORD` (heslo do administrace), `npx wrangler secret put SALT` (dlouhý náhodný řetězec, viz níž) a `npx wrangler deploy`.
 
 Ukládá se jen text hlášení, místo na mapě a otisk (hash) IP adresy kvůli limitu 3 hlášení za hodinu, ne IP samotná
 (IPv6 po celých /64; otisk pro limit starší než hodina se smaže při dalším přijatém hlášení, zůstává jen denní otisk proti dvojímu nahlášení).
 Bez `"hlaseni": true` se tlačítko nezobrazí a web zůstane čistě statický.
 
-**Před ostrým provozem nastavte ještě `SALT`:** `npx wrangler secret put SALT` (libovolný dlouhý náhodný řetězec).
-Bez něj se k otisku IP přidává veřejně známá výchozí „sůl“ z kódu a z otisku pak jde IP adresa zpětně dopočítat,
-kdyby databáze unikla. Před spamem chrání jen limit 3 hlášení za hodinu na IP adresu (`worker.js` umí i Cloudflare
+**Nastavte ještě `SALT`:** `npx wrangler secret put SALT` (libovolný dlouhý náhodný řetězec; lokálně v `.dev.vars`).
+Bez něj server hlášení nepřijme: z otisku IP se solí známou z kódu by šla IP adresa zpětně dopočítat, kdyby databáze unikla.
+Starší verze bez `SALT` fungovala s výchozí solí z kódu: po aktualizaci ho nastavte, jinak mapa na každé hlášení odpoví,
+že ho teď nejde přijmout. Před spamem chrání jen limit 3 hlášení za hodinu na IP adresu (`worker.js` umí i Cloudflare
 Turnstile přes `TURNSTILE_SECRET`, ale formulář v mapě zatím token neposílá, takže ho nezapínejte).
+
+### Anonymní statistika návštěv (volitelné)
+
+Na stejném serveru jde zapnout i souhrnnou statistiku: `"statistika": true` v `mesto.json` a `build_html.py`.
+Mapa pak počítá, kolik lidí přišlo, z jakého zařízení a v kolik hodin, co si prohlížejí, na co klikají a co hledají,
+a součty jedné návštěvy pošle při odchodu na `/api/stat`. Neukládá cookies, ID návštěvníka ani IP adresu.
+Tabulku přidá migrace `hlaseni/migrations/0002_stat.sql` (krok 3 výše, `migrations apply` ji u běžícího serveru doplní),
+přehled chrání stejné heslo `ADMIN_PASSWORD`. Přehled otevřete na mapě s `#heat=30` na konci adresy (počet dní, `0` = vše):
+heatmapa kliků nebo pohledu a panel se souhrny.
+Server přijme jen známé souhrny v pevném tvaru, jen z vlastní adresy mapy (`Origin`) a nejvýš 20 000 zápisů za den.
+Adresy z hledání a budovy bez jména se ukládají jen jako druh, ne konkrétně. Endpoint běží, kdykoli je navázaná databáze `DB`,
+i bez `"statistika": true`; proti zahlcení pomůže pravidlo Rate limiting v Cloudflare na `/api/stat`.
 
 ## Známé pasti
 
 - **Chyby v OpenStreetMap** se do mapy propíšou: kostel na špatném místě, potok pod domy, rybník jako asfalt.
   Oprava je nejlepší přímo v OpenStreetMap, pomůže to všem.
-- **Laserové výšky jsou pár let staré.** Novostavby v nich chybí, ty mají výšku z OpenStreetMap nebo odhad.
+- **Výšky jsou z leteckých snímků ČÚZK** (DMP OK, obnova po dvou letech; rok vypíše `dmp_fetch.py`). Novější stavby v nich
+  chybí, ty mají výšku z OpenStreetMap nebo odhad. Malá stavba pod stromy dostane výšku z laseru 2009–2013, nebo odhad.
   Budovy s pochybným měřením jsou v `build/dmp_kontrola.csv`.
 - **Švy mezi čtverci.** Po úpravě stavby do 80 m od hranice čtverce přerenderujte i souseda.
 - **Celý čtverec, ne pár dlaždic.** Grafická karta může vrátit o odstín jiné barvy, proto se renderuje celý čtverec.

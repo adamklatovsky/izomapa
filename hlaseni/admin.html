@@ -49,7 +49,6 @@
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
-const KIND = { strecha: 'střecha', barva: 'barva', tvar: 'tvar', chybi: 'chybí budova', jine: 'jiné' };
 async function load() {
   const r = await fetch(`/api/admin/list?min=${$('min').value}&status=${$('status').value}`).then((x) => x.json());
   const tb = $('rows'); tb.replaceChildren();

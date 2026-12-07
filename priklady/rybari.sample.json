@@ -1,0 +1,8 @@
+{
+  "pozn": "Ilustrační rybáři (doplněk rybari). Rybníky a jezera bere z dat mapy od rybniky_ha (0 = jen ruční voda); vynechat: [[lat, lon]] = voda u bodu bez rybářů. Stačí {}. Ručně kreslený obrys jezera, pláže, parníky, půjčovny a bruslaře bere z assets/doplnky/lode.json, nebo z vlastního \"voda\" (prstence [lat, lon]). pocet = nejvýš rybářů najednou (lodky = loděk), rozestup = m mezi místy na břehu, mista = ruční místa na břehu [lat, lon], breh_auto: false = jen ruční místa.",
+  "pocet": {"breh": 24, "lodky": 4, "led": 16},
+  "rozestup": 30,
+  "rybniky_ha": 0.5,
+  "vynechat": [],
+  "mista": []
+}

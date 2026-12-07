@@ -20,7 +20,7 @@ nejvýraznější budovy z celé mapy, nejvýš 15.
    Když běží náhled (http://127.0.0.1:8000, odkaz `#leto@lat,lon,km`), zkontroluj i kartu budovy: název a typ.
 3. **Skutečnost** ber z těchto zdrojů:
    - ortofoto ČÚZK (střecha, půdorys, barvy, plochy kolem budovy);
-   - laser (`build/dmp_kontrola.csv`, `assets/dmp_vysky.json`);
+   - výšky ČÚZK (`build/dmp_kontrola.csv`, `assets/dmp_vysky.json`, zdroj u budovy v `build/dmp_vysky.json`);
    - RÚIAN (podlaží);
    - u památek Památkový katalog;
    - volně licencované fotky z Wikimedia Commons (uveď licenci);

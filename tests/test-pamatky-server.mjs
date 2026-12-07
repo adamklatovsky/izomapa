@@ -3,13 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import http from 'node:http'; import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-// server bere kořen ze svého umístění, proto kopie do dočasného adresáře (uživatelova rozhodnutí se nedotkne)
+// dočasný kořen přes IZO_ROOT (uživatelova rozhodnutí se nedotkne)
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'izo-pam-'));
-fs.mkdirSync(path.join(T, 'nastroje'));
-fs.copyFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../nastroje/pamatky_server.mjs'), path.join(T, 'nastroje/pamatky_server.mjs'));
 const RJ = path.join(T, 'podklady-soukrome/pamatky/rozhodnuti.json');
 const PORT = 20000 + Math.floor(Math.random() * 20000);
-const srv = spawn(process.execPath, [path.join(T, 'nastroje/pamatky_server.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: ['ignore', 'pipe', 'inherit'] });
+const srv = spawn(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), '../nastroje/pamatky_server.mjs')], { env: { ...process.env, IZO_ROOT: T, PORT: String(PORT), IZO_CLAUDE: '/usr/bin/false' }, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, ko) => { srv.stdout.once('data', ok); srv.once('exit', (c) => ko(new Error(`server skončil (${c}), port ${PORT} obsazený?`))); });
 const H = `127.0.0.1:${PORT}`;
 const post = (body, h = {}) => fetch(`http://${H}/rozhodnuti`, { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(body) });

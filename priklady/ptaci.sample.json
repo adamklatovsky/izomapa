@@ -1,0 +1,15 @@
+{
+  "pozn": "Ilustrační ptáci na jezeře a rybnících (doplněk ptaci). Vodní plocha: vlastní \"voda\" [prstence [lat, lon]; první obrys, další ostrovy], jinak \"voda\" z assets/doplnky/lode.json, a k tomu rybníky a jezera z dat mapy od rybniky_ha (ha, 0 = jen ruční voda); vynechat: [[lat, lon]] = voda u bodu bez ptáků. Stačí {}. Volavky stojí v rákosí z assets/rakosi.json (plochy u vody). hnizdiste: [{\"druh\": \"kachny\"|\"labute\", \"q\": [lat, lon]}] = kolem těchto míst (do 60 m) se drží hloučky toho druhu. pocet = [nejméně, nejvíc] ptáků v hloučku. kolonie: [{\"q\": [lat, lon] střed ostrůvku, \"r\": poloměr m, \"pocet\", \"letu\": podíl kroužících (0,25), \"vyska\": o kolik m nad terénem sedí (skála), \"sezona\": [\"spring\", \"summer\"]}] = hnízdiště racků chechtavých (v sezóně sedí, plavou kolem a krouží, na podzim pár, v zimě nic). racci_za_lodi: {\"pocet\": [3, 6]} = hlouček racků za zádí jedoucího parníku z doplňku lode.",
+  "rybniky_ha": 0.5,
+  "vynechat": [],
+  "kachny": {"hloucky": 6, "pocet": [3, 8]},
+  "labute": {"hloucky": 3, "pocet": [2, 4]},
+  "volavky": 3,
+  "racci": {"hloucky": 4, "pocet": [5, 12]},
+  "hejna": {"interval_min": 12, "sance": 0.6},
+  "hnizdiste": [],
+  "kolonie": [
+    {"nazev": "Myší zámek", "q": [50.58186, 14.64649], "r": 10, "pocet": 40, "letu": 0.25, "vyska": 3, "sezona": ["spring", "summer"]}
+  ],
+  "racci_za_lodi": {"pocet": [3, 6]}
+}

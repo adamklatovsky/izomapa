@@ -4,26 +4,40 @@
   onChunk.push((k, d) => { for (const t of d.trees || []) { const q = tgk(t[0], t[1]); if (!TG.has(q)) TG.set(q, []); TG.get(q).push(t); } });
   // obrysy korun před bodem (x, y, z) v obrazových pixelech: elipsa listnáče, trojúhelník jehličnanu (jako v renderu)
   // stromy před vozidlem: auto se schová přesně za pixely stromu. Kresby stromů jsou z rendereru (site/stromy/<období>.png,
-  // node render.mjs stromy=…); kresbu strom vybírá stejně jako render.html: podle hashe světových souřadnic, velikost podle výšky.
+  // node render.mjs stromy=…); kresbu (druh, velikost a variantu) strom vybírá stejnou funkcí stromKresba jako render.html.
   const STROMY = {};
   const stromy = () => {
     const s = state.season;
     if (!STROMY[s]) {
       STROMY[s] = { ok: false };
       Promise.all([fetch(`stromy/${s}.json${VER}`).then((r) => r.json()), new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = `stromy/${s}.png${VER}`; })])
-        .then(([m, im]) => Object.assign(STROMY[s], m, { im, ok: true })).catch(() => {});
+        .then(([m, im]) => Object.assign(STROMY[s], m, { im, ok: !!m.druhy })).catch(() => {});
     }
     return STROMY[s].ok ? STROMY[s] : null;
   };
-  const tHash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
-  function treeSprite(A, t) {                                   // [slot, měřítko] stejně jako render.html
-    const [x, y, , h, conif, kind] = t; let list, Hc;
-    if (kind === 1) { list = A.slots.bush; Hc = A.BUSH_H; }
-    else if (kind === 3) { const si = h < 8 ? 0 : 1; list = A.slots.col[si]; Hc = A.COL_H[si]; }
-    else if (conif) { const si = h < 12 ? 0 : h < 18 ? 1 : 2; list = A.slots.con[si]; Hc = A.CON_H[si]; }
-    else { const si = h < 10.5 ? 0 : h < 16 ? 1 : 2; list = A.slots.dec[si]; Hc = A.DEC_H[si]; }
-    return [list[Math.floor(tHash(Math.round(x * 100) / 100, Math.round(y * 100) / 100) * list.length)], Math.max(0.75, Math.min(1.3, h / Hc))];
+  // >>> výběr kresby stromu (stejný blok je v render.html a web/js/82-stromy-u-cest.js, hlídá to tests/test-stromy.mjs)
+  // váhy druhů (javor, bříza, dub, buk, ovocný | borovice, smrk) podle prostředí ze 7. pole stromu (prep.py): les, ulice, zahrada, neznámé
+  const STROM_MIX = [[2, 2, 2.5, 4, 0, 3, 7], [6, 1, 1, 1, 1, 2, 8], [2.5, 1.5, 1, 1, 4, 2, 8], [3, 2, 2, 3, 1.5, 3, 7]];
+  function stromKresba(A, t, wx, wy) {                          // [slot atlasu, měřítko, druh]; wx, wy světové souřadnice
+    const nah = (a, b, s) => { let k = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(s, 83492791); k = Math.imul(k ^ k >>> 15, 0x2c1b3c6d); k = Math.imul(k ^ k >>> 12, 0x297a2d39); return ((k ^ k >>> 15) >>> 0) / 4294967296; };
+    const X = Math.round(wx * 100), Y = Math.round(wy * 100), h = t[3], e = t[6] ?? 3, jehl = t[4] ? 1 : 0;
+    let d = t[5] === 1 ? 8 : t[5] === 3 ? 7 : t[4] === 2 ? 5 : t[4] === 3 ? 6 : -1;   // křoví a sloupovité podle kind, jehličnan 2 = borovice, 3 = smrk
+    if (d < 0) {
+      // druhy rostou ve skupinách: váhu každého druhu násobí plynulý šum po 64 m (v zahradách ne, tam je každý strom jiný)
+      const ix = Math.floor(X / 6400), iy = Math.floor(Y / 6400), fx = X / 6400 - ix, fy = Y / 6400 - iy, i0 = jehl ? 5 : 0, i1 = jehl ? 7 : 5, w = [];
+      let sum = 0;
+      for (let i = i0; i < i1; i++) {
+        const n = (nah(ix, iy, i) * (1 - fx) + nah(ix + 1, iy, i) * fx) * (1 - fy) + (nah(ix, iy + 1, i) * (1 - fx) + nah(ix + 1, iy + 1, i) * fx) * fy;
+        sum += w[i] = i === 4 && h > 10 ? 0 : STROM_MIX[e][i] * (e === 2 ? 1 : n * n * n);   // ovocný strom není vyšší než 10 m
+      }
+      let u = nah(X, Y, 9) * sum; d = i1 - 1;
+      for (let i = i0; i < i1; i++) if ((u -= w[i]) < 0) { d = i; break; }
+    }
+    const D = A.druhy[d]; let si = 0;
+    while (si < D.H.length - 1 && h > (D.H[si] + D.H[si + 1]) / 2) si++;
+    return [D.s[si][Math.floor(nah(X, Y, 1) * D.s[si].length)], Math.max(0.75, Math.min(1.3, h / D.H[si])), d];
   }
+  // <<<
   // mostovky jako překážka: auto pod mostem nebo za ním se schová (deska ~1,2 m pod povrchem, zábradlí ~1,1 m nad ním)
   const DG = new Map();
   for (const d of OV.decks || []) for (let i = 0; i < d.p.length - 1; i++) {
@@ -55,13 +69,13 @@
     }
     return false;
   };
-  function buildingShapes(x, y, z, bb, out) {                                  // domy před vozidlem: ořez podle přesného obrysu
+  function buildingShapes(x, y, z, bb, out, all = false) {                     // domy před vozidlem: ořez podle přesného obrysu (all = všechny v bb, plocha na zemi)
     const b0 = toImg(x, y, z), seen = new Set();
     for (let cx = Math.floor(bb[0] / CELL); cx <= Math.floor(bb[2] / CELL); cx++) for (let cy = Math.floor(bb[1] / CELL); cy <= Math.floor(bb[3] / CELL); cy++)
       for (const b of grid.get(cx + ',' + cy) || []) {
         if (seen.has(b) || !shown(b.k)) continue; seen.add(b);
         if (b.bb[0] > bb[2] || b.bb[2] < bb[0] || b.bb[1] > bb[3] || b.bb[3] < bb[1]) continue;
-        if (b.fb ? !behindFoot(b0[0], b0[1], b.fb) : !((b.dm ?? b.d) < depth(x, y, z) - 1.5)) continue;
+        if (!all && (b.fb ? !behindFoot(b0[0], b0[1], b.fb) : !((b.dm ?? b.d) < depth(x, y, z) - 1.5))) continue;
         out.push([3, b.hull]);
       }
   }
@@ -90,13 +104,16 @@
     const px = (slot % 16) * A.CW + u, py = Math.floor(slot / 16) * A.CH + v;
     return A.alfa.data[(py * A.alfa.width + px) * 4 + 3] > 100;
   }
-  function treeShapes(x, y, z, bb, m = 0) {                     // m = okraj v pixelech obrázku (zaokrouhlení při kreslení)
-    const dv = depth(x, y, z), out = [], cx = Math.floor(x / 16), cy = Math.floor(y / 16), A = stromy(), k0 = 0.2 / cam.mpp;
-    for (let i = cx - 4; i <= cx + 2; i++) for (let j = cy - 4; j <= cy + 2; j++) for (const t of TG.get(tgc(i, j)) || []) {   // stromy před vozidlem (k jihozápadu) až ~60 m
+  // cells = [i0, j0, i1, j1] buňky stromů pro plochu ležící na zemi (stopa na poli): kresba stromu nebo domu, která ji
+  // na obrazovce překrývá, stojí vždy před ní, takže bez porovnání hloubky ořízne všechno v buňkách a v bb (bez mostovek)
+  function treeShapes(x, y, z, bb, m = 0, cells = null) {       // m = okraj v pixelech obrázku (zaokrouhlení při kreslení)
+    const dv = cells ? Infinity : depth(x, y, z), out = [], cx = Math.floor(x / 16), cy = Math.floor(y / 16), A = stromy(), k0 = 0.2 / cam.mpp;
+    const [i0, j0, i1, j1] = cells || [cx - 4, cy - 4, cx + 2, cy + 2];
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const t of TG.get(tgc(i, j)) || []) {   // stromy před vozidlem (k jihozápadu) až ~60 m
       const [tx, ty, tz, h, con] = t;
-      if (depth(tx, ty, tz) >= dv - 0.3) continue;                               // strom je za vozidlem
+      if (!cells && depth(tx, ty, tz) >= dv - 0.3) continue;                               // strom je za vozidlem
       if (A) {                                                                    // přesná kresba stromu
-        const [slot, s] = treeSprite(A, t), k = k0 * s, b = toImg(tx, ty, tz);
+        const [slot, s] = stromKresba(A, t, t[0], t[1]), k = k0 * s, b = toImg(tx, ty, tz);
         const L = b[0] - A.CW / 2 * k, T = b[1] - (A.CH - 3) * k;
         if (L > bb[2] || L + A.CW * k < bb[0] || T > bb[3] || T + A.CH * k < bb[1]) continue;
         const o = obrys(A, slot);
@@ -113,15 +130,18 @@
         out.push([1, c, rx, ry]);
       }
     }
-    if (DG.size) deckShapes(x, y, z, dv, bb, out);
-    buildingShapes(x, y, z, bb, out);
+    if (DG.size && !cells) deckShapes(x, y, z, dv, bb, out);
+    buildingShapes(x, y, z, bb, out, !!cells);
     return out;
   }
-  const occC = document.createElement('canvas'), occX = occC.getContext('2d');
-  function drawBehindTrees(img, ix, iy, iw, ih, x, y, z, sx, ox, oy) {
+  // pomocné plátno ořezu: malé pro auta a postavy, zvlášť velké pro plochy doplňků (drawGround přes celou obrazovku). Plátno jen roste;
+  // se společným plátnem se po jednom ořezu přes obrazovku zpomalil ořez každého auta (nastroje/vykon.mjs: +8 až +13 ms na snímek)
+  const occS = document.createElement('canvas'), occB = document.createElement('canvas');
+  function drawBehindTrees(img, ix, iy, iw, ih, x, y, z, sx, ox, oy, cells = null, dst = ctx) {
     const X0 = Math.round(ox + ix * sx), Y0 = Math.round(oy + iy * sx), w = Math.round(iw * sx), h = Math.round(ih * sx);
-    const sh = treeShapes(x, y, z, [ix, iy, ix + iw, iy + ih], 2 / sx);   // pomocné plátno je v pixelech CSS, kraje se zaokrouhlují: 2 px rezerva
-    if (!sh.length) { ctx.drawImage(img, X0, Y0, w, h); return; }
+    const sh = treeShapes(x, y, z, [ix, iy, ix + iw, iy + ih], 2 / sx, cells);   // pomocné plátno je v pixelech CSS, kraje se zaokrouhlují: 2 px rezerva
+    if (!sh.length) { dst.drawImage(img, X0, Y0, w, h); return; }
+    const occC = w * h > 65536 ? occB : occS, occX = occC.getContext('2d');
     if (occC.width < w || occC.height < h) { occC.width = Math.max(occC.width, w); occC.height = Math.max(occC.height, h); }
     occX.clearRect(0, 0, w, h); occX.imageSmoothingEnabled = false; occX.globalCompositeOperation = 'source-over';
     occX.drawImage(img, 0, 0, w, h);
@@ -143,7 +163,7 @@
       occX.fill();
     }
     occX.globalCompositeOperation = 'source-over';
-    ctx.drawImage(occC, 0, 0, w, h, X0, Y0, w, h);
+    dst.drawImage(occC, 0, 0, w, h, X0, Y0, w, h);
   }
   // vlak po článcích podle koleje, vzdálenější článek první, aby ho bližší zakryl
   function drawTrain(trip, el, line, sx, ox, oy, night) {

@@ -1,7 +1,6 @@
   // ---------- karta ----------
-  const ROOF = { flat: 'plochá', gabled: 'sedlová', hipped: 'valbová', pyramidal: 'stanová' };
-  function showCard({ title, text, rows, lon, lat, k, link, linkText, target }) {
-    $('cardTitle').textContent = title;
+  function showCard({ title, text, rows, lon, lat, k, link, linkText, target, anon, odkazy }) {
+    $('cardTitle').textContent = title; if (!anon) st('b', title);   // anon: budova bez jména, vybrané místo
     if (k && !(LAYERS.find((l) => l.key === k) || {}).status?.startsWith('hotovo')) { const t = document.createElement('span'); t.className = 'wip-tag'; t.textContent = 'Rozpracováno'; $('cardTitle').append(' ', t); }
     $('cardText').hidden = !text; $('cardText').textContent = text || '';
     const dl = $('cardDl'); dl.replaceChildren();
@@ -23,6 +22,7 @@
       s.href = `https://mapy.cz/letecka?x=${lon.toFixed(6)}&y=${lat.toFixed(6)}&z=19`; s.textContent = 'Letecký snímek';
       links.append(a, s);
     }
+    for (const o of odkazy || []) { const a = document.createElement('a'); a.href = o.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = o.text; links.append(a); }
     $('card').style.transform = '';
     $('card').hidden = false;
     $('report').hidden = !HLASENI || !geo;
@@ -59,13 +59,17 @@
     for (const p of OV.places) { const d = geoM(b.lat, b.lon, p); if (d < bd && inPoly(p.xy[0], p.xy[1], b.hull)) { best = p; bd = d; } }
     return best;
   }
+  const DEV = ['localhost', '127.0.0.1'].includes(location.hostname);
   function showBuilding(b) {
     state.sel = b;
     const pl = placeOf(b);
     const nm = pl ? pl.name : b.name;
     const story = (pl && pl.text) || b.text || (nm && placeByName[nm] ? placeByName[nm].text : null);
     const title = nm || b.cls[0].toUpperCase() + b.cls.slice(1);
-    showCard({ title, text: story, lon: b.lon, lat: b.lat, k: b.k, rows: [
+    // lokální náhled: proklik do dashboardu památek (npm run pamatky); Přemodelovat stavbu rovnou přidá nebo znovu zařadí do fronty
+    const adr = (b.addr || [])[0], pu = `http://127.0.0.1:8792/#adresa=${encodeURIComponent(adr || '')}${nm ? `&nazev=${encodeURIComponent(nm)}` : ''}`;
+    const odkazy = DEV && (adr || b.oid) ? [{ text: '🏛 Přemodelovat (lokálně)', url: `${pu}${b.oid ? `&oid=${encodeURIComponent(b.oid)}` : ''}&premodelovat=1` }, ...(adr ? [{ text: '🏛 Do památek (lokálně)', url: pu }] : [])] : [];
+    showCard({ title, anon: !nm, text: story, lon: b.lon, lat: b.lat, k: b.k, odkazy, rows: [
       ['Adresa', (b.addr || []).join(', ')], ['Typ', nm ? b.cls : null],
     ] });
     setReport(b.oid ? 'b:' + b.oid : b.id, [title, (b.addr || [])[0]].filter(Boolean).join(', '), b.lon, b.lat);
@@ -88,7 +92,7 @@
     let pl = null, bd = 200;
     for (const p of OV.places) { if (!shown(p.k)) continue; const d = Math.hypot(ix - p.xy[0], iy - p.xy[1]); if (d < bd) { pl = p; bd = d; } }
     if (pl) { showCard({ title: pl.name, text: pl.text, lon: pl.lon, lat: pl.lat, k: pl.k, rows: [] }); return; }
-    showCard({ title: 'Vybrané místo', rows: [], lon, lat });
+    showCard({ title: 'Vybrané místo', anon: true, rows: [], lon, lat });
   }
   const closeCard = () => { $('card').hidden = true; state.sel = null; };
   $('cardClose').addEventListener('click', closeCard);

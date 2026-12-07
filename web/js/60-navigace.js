@@ -42,7 +42,8 @@
       b.append(s1, s2); b.addEventListener('click', () => pick(r)); li.appendChild(b); ul.appendChild(li);
     });
   }
-  function pick(r) { r.go(); $('q').value = r.label; res = []; cur = -1; renderResults(); }
+  function pick(r) { st('s', ['místo', 'ulice', 'soused'].includes(r.kind) ? r.label : r.kind);   // adresy jen jako druh, ne konkrétní dům
+    r.go(); $('q').value = r.label; res = []; cur = -1; renderResults(); }
   $('qClear').addEventListener('click', () => { const q = $('q'); q.value = ''; q.dispatchEvent(new Event('input')); q.focus(); });   // křížek v poli
   $('q').addEventListener('input', (e) => {
     const q = norm(e.target.value.trim());

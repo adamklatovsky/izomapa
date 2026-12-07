@@ -133,6 +133,12 @@ function pushBox(B, frame, s0, s1, t0, t1, y0, y1, col, aw, colTop) {
 }
 const tv = (x, y, z) => [x, z, -y];   // (východ, sever, výška) -> three
 const frameAt = (x, y, z, ang) => (s, t, h) => tv(x + Math.cos(ang) * s - Math.sin(ang) * t, y + Math.sin(ang) * s + Math.cos(ang) * t, z + h);
+const beam = (B, p, q, w, col, aw) => {                              // tenký trám mezi dvěma body (three souřadnice): dva zkřížené pásy
+  const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], L = Math.hypot(...d) || 1, x = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  let u = x(d, [0, 1, 0]); if (Math.hypot(...u) < 1e-3 * L) u = x(d, [1, 0, 0]);
+  const n = (v) => { const l = Math.hypot(...v); return v.map((c) => c / l * w / 2); };
+  for (const o of [n(u), n(x(d, u))]) pushQuad(B, [p[0] - o[0], p[1] - o[1], p[2] - o[2]], [q[0] - o[0], q[1] - o[1], q[2] - o[2]], [q[0] + o[0], q[1] + o[1], q[2] + o[2]], [p[0] + o[0], p[1] + o[1], p[2] + o[2]], col, aw);
+};
 const C255 = (rgb) => rgb.map((v) => v / 255);
 
 // ---------- terén ----------
@@ -832,14 +838,14 @@ function pamModely(W, R, X) {
 {
   const P = scene.props;
   const make = (fn) => { const B = newBuf(); fn(B, (s, t, y) => tv(s, t, y)); return geom(B); };
-  const inst = (g, items, place, colorFn) => {
+  const inst = (g, items, place, colorFn, scaleFn) => {
     if (!items.length) return;
     const m = new THREE.InstancedMesh(g, solidMat, items.length);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
     items.forEach((it, i) => {
       const [x, y, z, ang] = place(it);
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ang);
-      m4.compose(new THREE.Vector3(x, z, -y), q, new THREE.Vector3(1, 1, 1));
+      m4.compose(new THREE.Vector3(x, z, -y), q, new THREE.Vector3(...(scaleFn ? scaleFn(it) : [1, 1, 1])));
       m.setMatrixAt(i, m4);
       if (colorFn) m.setColorAt(i, col.setRGB(...colorFn(it, i)));
     });
@@ -933,6 +939,42 @@ function pamModely(W, R, X) {
     pushTri(B, F(-2.4, -1.8, 2.4), F(-2.4, 1.8, 2.4), F(-2.4, 0, 3.6), [0.80, 0.76, 0.68], [0, 1, 0, 0]);
     pushTri(B, F(2.4, 1.8, 2.4), F(2.4, -1.8, 2.4), F(2.4, 0, 3.6), [0.80, 0.76, 0.68], [0, 1, 0, 0]);
   }), P.shed || [], id);
+  // fotbalové brány (prep.py: [x, y, z, natočení, šířka]; s podél brány, t dozadu): bílé tyče a břevno, šedý zadní rám, síť vzadu, nahoře i po stranách
+  const goalG = (w, h, d) => make((B) => {
+    const W2 = w / 2, r = w > 5 ? 0.1 : 0.07, top = d * 0.4, a = [0, 1, 1, 0], WH = [0.97, 0.97, 0.96], RAM = [0.74, 0.75, 0.77], NET = [0.88, 0.89, 0.90];
+    const ln = (p, q, col, ww) => beam(B, F(...p), F(...q), ww, col, a);
+    const vzad = (f) => [top + (d - top) * f, h * (1 - f)];   // bod zadní šikmé sítě (f 0 nahoře, 1 dole) jako [t, výška]
+    for (const s of [-W2, W2]) pushBox(B, F, s - r, s + r, -r, r, 0, h, WH, a);
+    pushBox(B, F, -W2 - r, W2 + r, -r, r, h - 2 * r, h, WH, a);
+    for (const s of [-W2, W2]) { ln([s, 0, h], [s, top, h], RAM, 0.08); ln([s, top, h], [s, d, 0.03], RAM, 0.08); ln([s, 0, 0.03], [s, d, 0.03], RAM, 0.08); }
+    ln([-W2, top, h], [W2, top, h], RAM, 0.08); ln([-W2, d, 0.03], [W2, d, 0.03], RAM, 0.08);
+    // síť: drobná plochá políčka v rovině sítě, každá druhá řada posunutá o půl oka (šachovnice); souvislé pruty by z izometrie vyšly
+    // jako zábradlí a kostičky by se při pohledu z boku slily do šedé plochy, políčko z boku zmizí jako skutečná síť
+    const m = 0.2, k = 0.05, L = Math.hypot(d - top, h);
+    const uzel = (c, u, v) => {
+      const P = (i, j) => F(c[0] + i * u[0] + j * v[0], c[1] + i * u[1] + j * v[1], c[2] + i * u[2] + j * v[2]);
+      pushQuad(B, P(-k, -k), P(k, -k), P(k, k), P(-k, k), NET, a); pushQuad(B, P(-k, -k), P(-k, k), P(k, k), P(k, -k), NET, a);
+    };
+    const S = [1, 0, 0], T = [0, 1, 0], Y = [0, 0, 1], SIK = [0, (d - top) / L, -h / L];
+    let rada = 0;
+    const radaS = (t, y, v) => { const o = (rada++ % 2) * m / 2; for (let s = -W2 + m / 4 + o; s < W2; s += m) uzel([s, t, y], S, v); };
+    for (let t = m / 2; t < top; t += m) radaS(t, h, T);
+    for (let f = m / 2 / L; f < 1; f += m / L) { const [t, y] = vzad(f); radaS(t, y, SIK); }
+    for (const s of [-W2, W2]) {
+      rada = 0;
+      for (let y = m / 2; y < h; y += m) { const o = (rada++ % 2) * m / 2; for (let t = m / 4 + o; t < vzad(1 - y / h)[0]; t += m) uzel([s, t, y], T, Y); }
+    }
+  });
+  const GOAL = (P.goal || []);
+  inst(goalG(7.32, 2.44, 2.0), GOAL.filter((g) => g[4] > 5), id);
+  inst(goalG(3, 2, 1.2), GOAL.filter((g) => g[4] <= 5), id);
+  // síť tenisového kurtu (prep.py: [x, y, z, natočení podél sítě, měřítko kurtu]): tmavé sloupky, tmavá síť, bílá páska nahoře
+  inst(make((B) => {
+    const D = [0.18, 0.19, 0.20], a = [0, 1, 0, 0];
+    for (const s of [-6.4, 6.4]) pushBox(B, F, s - 0.05, s + 0.05, -0.05, 0.05, 0, 1.07, D, a);
+    pushBox(B, F, -6.4, 6.4, -0.015, 0.015, 0.04, 0.86, [0.25, 0.27, 0.28], a);
+    pushBox(B, F, -6.4, 6.4, -0.03, 0.03, 0.86, 0.94, [0.95, 0.95, 0.93], [0, 1, 1, 0]);
+  }), P.tnet || [], id, null, (it) => [it[4] ?? 1, 1, 1]);
   const carG = make((B) => {
     pushBox(B, F, -2.1, 2.1, -0.88, 0.88, 0.3, 1.0, [1, 1, 1], [0, 0, 0, 0]);
     pushBox(B, F, -1.2, 1.0, -0.8, 0.8, 1.0, 1.45, [0.28, 0.34, 0.42], [0, 1, 0, 0]);
@@ -1112,6 +1154,39 @@ function pamModely(W, R, X) {
     pushQuad(L, A(x0 + nx, y0 + ny, z0 + H1), A(x1 + nx, y1 + ny, z1 + H1), A(x1 - nx, y1 - ny, z1 + H1), A(x0 - nx, y0 - ny, z0 + H1), col.map((v) => v * 1.15), aw);
     for (let d = 0; d < len; d += 9) { const t = d / len; pushBox(L, frameAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t, 0), -0.15, 0.15, -0.15, 0.15, -0.3, H0, [0.33, 0.24, 0.20], [0, 1, 0, 0]); }
   }
+  // koleje (prep: scene.lines.rail, osa s terénem; štěrkové lože je v textuře): betonové pražce po 0,6 m a dvě kolejnice (rozchod 1435 mm);
+  // kolej(pl) kreslí totéž i na železničních mostovkách (osa mostu s výškou mostovky)
+  let kolej;
+  {
+    const band = (x0, y0, z0, x1, y1, z1, w, b, t0, t1, col) => {   // svislý pás podél úseku od výšky b do t nad osou (stojina kolejnice)
+      const len = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / len * w / 2, ny = (x1 - x0) / len * w / 2, aw = [0, 1, 1, 0], A = tv;
+      pushQuad(L, A(x0 + nx, y0 + ny, z0 + b), A(x1 + nx, y1 + ny, z1 + b), A(x1 + nx, y1 + ny, z1 + t1), A(x0 + nx, y0 + ny, z0 + t0), col, aw);
+      pushQuad(L, A(x1 - nx, y1 - ny, z1 + b), A(x0 - nx, y0 - ny, z0 + b), A(x0 - nx, y0 - ny, z0 + t0), A(x1 - nx, y1 - ny, z1 + t1), col, aw);
+    };
+    const SLP = SEASON_ID === 3 ? [0.84, 0.86, 0.90] : [0.60, 0.58, 0.55], RW = [0.27, 0.25, 0.24], RT = SEASON_ID === 3 ? [0.62, 0.63, 0.66] : [0.74, 0.72, 0.68];
+    kolej = (pl) => {
+      let d0 = 0.3;                                    // pražce navazují přes body osy
+      if (pl.length > 1) {                             // fáze z absolutní polohy, ať pražce navazují i přes hranu čtverce
+        const ax = pl[0][0] + OFFX, ay = pl[0][1] + OFFY, bx = pl[1][0] + OFFX, by = pl[1][1] + OFFY, l = Math.hypot(bx - ax, by - ay) || 1;
+        d0 = ((0.3 - (ax * (bx - ax) + ay * (by - ay)) / l) % 0.6 + 0.6) % 0.6;
+      }
+      for (let i = 0; i < pl.length - 1; i++) {
+        const [x0, y0, z0] = pl[i], [x1, y1, z1] = pl[i + 1], len = Math.hypot(x1 - x0, y1 - y0); if (len < 0.05) continue;
+        const ang = Math.atan2(y1 - y0, x1 - x0), ux = (x1 - x0) / len, uy = (y1 - y0) / len;
+        let d = d0;
+        for (; d < len; d += 0.6) { const t = d / len; pushBox(L, frameAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t, ang), -0.13, 0.13, -1.3, 1.3, 0.02, 0.12, SLP, [0, 1, 0, 0]); }
+        d0 = d - len;
+        for (const o of [-0.7175, 0.7175]) {
+          const ox = -uy * o, oy = ux * o;
+          band(x0 + ox, y0 + oy, z0, x1 + ox, y1 + oy, z1, 0.075, 0.1, 0.26, 0.26, RW);
+          const q = 0.0375, A = tv;
+          pushQuad(L, A(x0 + ox - uy * q, y0 + oy + ux * q, z0 + 0.265), A(x0 + ox + uy * q, y0 + oy - ux * q, z0 + 0.265),
+            A(x1 + ox + uy * q, y1 + oy - ux * q, z1 + 0.265), A(x1 + ox - uy * q, y1 + oy + ux * q, z1 + 0.265), RT, [0, 0, 0, 0]);   // lesklá hlava
+        }
+      }
+    };
+    for (const pl of scene.lines.rail || []) kolej(pl);
+  }
   // mosty a lávky (prep: scene.bridges, body [x, y, mostovka, terén]): souvislý pás (společné rohy na spojích, vyhlazená výška),
   // nad terénem most s boky, zábradlím a pilíři, nízko nad terénem zemní násyp
   // půdorysy úseků všech mostovek (kvůli souběžným mostovkám: kde se dotýkají, vnitřní zábradlí a boky se nekreslí)
@@ -1156,6 +1231,7 @@ function pamModely(W, R, X) {
       const [ex_, ey_, ez, eg] = P[i], u = U[sg < 0 ? 0 : U.length - 1], m = M[i];
       if (ez - eg > 0.3) slope(ex_ + m[0] * hw, ey_ + m[1] * hw, ez, eg, ex_ - m[0] * hw, ey_ - m[1] * hw, ez, eg, [u[0] * sg, u[1] * sg], [u[0] * sg, u[1] * sg]);
     }
+    if (rail) kolej(P);                                                                                                                // pražce a kolejnice jako na zemi
     let run = 0, nextPier = 18;
     for (let i = 0; i < P.length - 1; i++) {
       const [x0, y0, z0, g0] = P[i], [x1, y1, z1, g1] = P[i + 1], [ux, uy, len] = U[i];
@@ -1165,11 +1241,6 @@ function pamModely(W, R, X) {
         const t0 = d / len, t1 = Math.min(1, (d + 3) / len), q = 0.12;
         const ax = x0 + (x1 - x0) * t0, ay = y0 + (y1 - y0) * t0, az = z0 + (z1 - z0) * t0 + 0.03, bx = x0 + (x1 - x0) * t1, by = y0 + (y1 - y0) * t1, bz = z0 + (z1 - z0) * t1 + 0.03;
         pushQuad(L, A(ax - uy * q, ay + ux * q, az), A(ax + uy * q, ay - ux * q, az), A(bx + uy * q, by - ux * q, bz), A(bx - uy * q, by + ux * q, bz), [0.92, 0.92, 0.88], [0, 0, 0, 0]);
-      }
-      if (rail) for (const o of [-0.75, 0.75]) {
-        const k0 = o / hw, k1 = o / hw;
-        pushQuad(L, A(x0 + n0[0] * k0 - uy * 0.07, y0 + n0[1] * k0 + ux * 0.07, z0 + 0.12), A(x0 + n0[0] * k0 + uy * 0.07, y0 + n0[1] * k0 - ux * 0.07, z0 + 0.12),
-          A(x1 + n1[0] * k1 + uy * 0.07, y1 + n1[1] * k1 - ux * 0.07, z1 + 0.12), A(x1 + n1[0] * k1 - uy * 0.07, y1 + n1[1] * k1 + ux * 0.07, z1 + 0.12), [0.30, 0.29, 0.28], [0, 0, 0, 0]);
       }
       const ext = [1, -1].map((sg) => !covered(bi, (x0 + x1) / 2 + (n0[0] + n1[0]) / 2 * sg * (1 + 0.5 / hw), (y0 + y1) / 2 + (n0[1] + n1[1]) / 2 * sg * (1 + 0.5 / hw), (z0 + z1) / 2));   // volná hrana?
       if (Math.max(z0 - g0, z1 - g1) < (br.wtr ? 0.32 : EMB)) {                                                                         // násyp (u mostů přes vodu jen konce)
@@ -1344,145 +1415,321 @@ function pamModely(W, R, X) {
   }
 }
 
+// ---------- skály (prep.py z assets/skaly.json): pískovcové sloupy se zaobleným vrškem, instancovaně ----------
+// sloup [x, y, spodek, vršek, poloměr, odstín]; aw.w = výška v sloupu 0 (pata) .. 1 (vršek) pro vlhkou patu
+if (scene.skaly && scene.skaly.length) {
+  const rockMat = mat(/* glsl */`
+    varying vec3 vC; varying vec3 vN; varying vec3 vW; varying vec4 vA;
+    void main(){
+      if (uLights > 0.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+      vec3 n = fn(normalize(vN));
+      vec3 col = vC;
+      vec2 q = vW.xz + uOff;
+      float lay = vW.y + 0.4 * sin(q.x * 0.5 + q.y * 0.35);           // vodorovné lavice pískovce, mírně zvlněné
+      if (fract(lay / 1.7) < 0.1) col *= 0.8;
+      else if (fract(lay / 1.7) > 0.55 && fract(lay / 1.7) < 0.6) col *= 1.08;
+      float s = hash(floor(q * 1.6));                                   // svislé tmavé pruhy (stékající voda, spáry)
+      if (s > 0.82 && fract(lay / 3.4) < 0.75) col *= 0.8; else if (s < 0.12) col *= 1.06;
+      col *= mix(0.72, 1.0, smoothstep(0.0, 0.3, vA.w));               // vlhká tmavší pata
+      if (vA.w < 0.25 && uSeason < 2.5) col = mix(col, vec3(0.36, 0.40, 0.26), 0.35 * (1.0 - vA.w / 0.25));   // mech u paty
+      if (n.y > 0.5) {                                                   // vršek: mech a lišejník, v zimě sníh
+        float h = hash(floor(q * 1.2));
+        col = winter() ? (n.y > 0.6 && h > 0.15 ? SNOW : col) : mix(col, uSeason > 1.5 ? vec3(0.46, 0.42, 0.30) : vec3(0.38, 0.45, 0.27), h > 0.5 ? 0.55 : 0.15);
+      }
+      gl_FragColor = vec4(shade(col, n, vW), 1.0);
+    }`, {}, THREE.DoubleSide);
+  const K = 6, ring = (r, y) => Array.from({ length: K }, (_, i) => [Math.cos(i / K * Math.PI * 2) * r, y, Math.sin(i / K * Math.PI * 2) * r]);
+  const band = (B, a, b, wa, wb) => {                                   // plášť mezi prstenci a (dole) a b (nahoře)
+    const A = [0, 0, 1, wa], W = [0, 0, 1, wb];
+    for (let i = 0; i < K; i++) { const j = (i + 1) % K; pushTri(B, a[i], b[i], b[j], [1, 1, 1], [A, W, W]); pushTri(B, a[i], b[j], a[j], [1, 1, 1], [A, W, A]); }
+  };
+  // tělo: lehce zúžený hranol výšky 1; vršek: zaoblená čepice výšky 0.5 (v poloměrech)
+  const bodyB = newBuf(); band(bodyB, ring(1, 0), ring(0.92, 1), 0, 1);
+  const capB = newBuf(), cr = [[0.92, 0], [0.86, 0.2], [0.7, 0.38], [0.42, 0.5]];
+  for (let k = 0; k < cr.length - 1; k++) band(capB, ring(...cr[k]), ring(...cr[k + 1]), 1, 1);
+  const top = ring(...cr[cr.length - 1]);
+  for (let i = 1; i < K - 1; i++) pushTri(capB, top[0], top[i + 1], top[i], [1, 1, 1], [0, 0, 1, 1]);
+  const SK = scene.skaly, body = new THREE.InstancedMesh(geom(bodyB), rockMat, SK.length), cap = new THREE.InstancedMesh(geom(capB), rockMat, SK.length);
+  const PAL = [[0.86, 0.72, 0.48], [0.80, 0.72, 0.56], [0.85, 0.65, 0.43], [0.76, 0.68, 0.52]];   // okrový až šedobéžový pískovec
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0);
+  SK.forEach(([x, y, zb, zt, r, v], i) => {
+    const capH = Math.min(0.5 * r, 0.35 * (zt - zb)), bh = zt - zb - capH;
+    q.setFromAxisAngle(Y, v * 7.0);
+    m4.compose(new THREE.Vector3(x, zb, -y), q, new THREE.Vector3(r, bh, r)); body.setMatrixAt(i, m4);
+    m4.compose(new THREE.Vector3(x, zb + bh, -y), q, new THREE.Vector3(r, capH / 0.5, r)); cap.setMatrixAt(i, m4);
+    const a = PAL[Math.floor(v * 4) % 4], b = PAL[(Math.floor(v * 4) + 1) % 4], t = (v * 4) % 1, l = 0.94 + 0.12 * ((v * 13.7) % 1);
+    col.setRGB(...a.map((c, k) => (c + (b[k] - c) * t * 0.5) * l)); body.setColorAt(i, col); cap.setColorAt(i, col);
+  });
+  body.frustumCulled = cap.frustumCulled = false; world.add(body); world.add(cap);
+}
+
 // ---------- stromy: pixel-art sprity (billboardy) + neviditelná tělesa pro stíny ----------
+// Kresby dělá generátor podle druhu: z čísla (druh, velikost, varianta) vyroste kostra (kmen, větve, chomáče listí) a ta se
+// oblékne podle ročního období. Stejné číslo = stejný strom ve všech obdobích. Atlas se kreslí jednou na render.
+// >>> výběr kresby stromu (stejný blok je v render.html a web/js/82-stromy-u-cest.js, hlídá to tests/test-stromy.mjs)
+// váhy druhů (javor, bříza, dub, buk, ovocný | borovice, smrk) podle prostředí ze 7. pole stromu (prep.py): les, ulice, zahrada, neznámé
+const STROM_MIX = [[2, 2, 2.5, 4, 0, 3, 7], [6, 1, 1, 1, 1, 2, 8], [2.5, 1.5, 1, 1, 4, 2, 8], [3, 2, 2, 3, 1.5, 3, 7]];
+function stromKresba(A, t, wx, wy) {                          // [slot atlasu, měřítko, druh]; wx, wy světové souřadnice
+  const nah = (a, b, s) => { let k = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(s, 83492791); k = Math.imul(k ^ k >>> 15, 0x2c1b3c6d); k = Math.imul(k ^ k >>> 12, 0x297a2d39); return ((k ^ k >>> 15) >>> 0) / 4294967296; };
+  const X = Math.round(wx * 100), Y = Math.round(wy * 100), h = t[3], e = t[6] ?? 3, jehl = t[4] ? 1 : 0;
+  let d = t[5] === 1 ? 8 : t[5] === 3 ? 7 : t[4] === 2 ? 5 : t[4] === 3 ? 6 : -1;   // křoví a sloupovité podle kind, jehličnan 2 = borovice, 3 = smrk
+  if (d < 0) {
+    // druhy rostou ve skupinách: váhu každého druhu násobí plynulý šum po 64 m (v zahradách ne, tam je každý strom jiný)
+    const ix = Math.floor(X / 6400), iy = Math.floor(Y / 6400), fx = X / 6400 - ix, fy = Y / 6400 - iy, i0 = jehl ? 5 : 0, i1 = jehl ? 7 : 5, w = [];
+    let sum = 0;
+    for (let i = i0; i < i1; i++) {
+      const n = (nah(ix, iy, i) * (1 - fx) + nah(ix + 1, iy, i) * fx) * (1 - fy) + (nah(ix, iy + 1, i) * (1 - fx) + nah(ix + 1, iy + 1, i) * fx) * fy;
+      sum += w[i] = i === 4 && h > 10 ? 0 : STROM_MIX[e][i] * (e === 2 ? 1 : n * n * n);   // ovocný strom není vyšší než 10 m
+    }
+    let u = nah(X, Y, 9) * sum; d = i1 - 1;
+    for (let i = i0; i < i1; i++) if ((u -= w[i]) < 0) { d = i; break; }
+  }
+  const D = A.druhy[d]; let si = 0;
+  while (si < D.H.length - 1 && h > (D.H[si] + D.H[si + 1]) / 2) si++;
+  return [D.s[si][Math.floor(nah(X, Y, 1) * D.s[si].length)], Math.max(0.75, Math.min(1.3, h / D.H[si])), d];
+}
+// <<<
 {
   const T = scene.trees.filter((t) => t[5] !== 2);
-  const CW = 96, CH = 128, COLS = 16, ROWS = 5, PX = 0.2;            // 1 pixel spritu = 0,2 m = 1 pixel mapy
-  const atlas = document.createElement('canvas'); atlas.width = CW * COLS; atlas.height = CH * ROWS;
-  const actx = atlas.getContext('2d');
-  let seed = 4242; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const CW = 96, CH = 128, COLS = 16, PX = 0.2;                      // 1 pixel spritu = 0,2 m = 1 pixel mapy
   const hx = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const P = (...hs) => hs.map(hx);
-  const G = {
-    summer: [P('#1b3016', '#2b4f21', '#3c6c2d', '#548b3a', '#76a84d'), P('#1a2f19', '#284a26', '#376534', '#4c8043', '#6b9c55'), P('#203316', '#33561f', '#4a7a2a', '#65983a', '#8ab552')],
-    spring: [P('#24401b', '#386526', '#518a32', '#6eaa42', '#98c862'), P('#22401f', '#355f2c', '#4c823a', '#68a14b', '#8fc066')],
-    blossomW: P('#5d5357', '#a9999f', '#d9ccd1', '#f2e9ed', '#ffffff'),
-    blossomP: P('#643646', '#ab5f76', '#d78ba2', '#efb8c8', '#ffe1ea'),
-    autumn: [P('#2a3214', '#465a1e', '#62782a', '#7f923a', '#a3ae54'), P('#4a3a10', '#8a6a18', '#c49a28', '#e2c045', '#f4dd78'), P('#4a2410', '#8a4418', '#c46a24', '#e2903a', '#f4b860'), P('#3e1610', '#7a2a1a', '#a83e22', '#cc5a30', '#e88050'), P('#3a2c14', '#6a5226', '#92743a', '#b29452', '#d0b070')],
-    conifer: [P('#0e2018', '#173826', '#214e33', '#2d6640', '#3f824d'), P('#10221a', '#1a3c2c', '#24543b', '#316e4a', '#45895a')],
+  const season = SEASON, winter = season === 'winter';
+  // palety listí: obrys, stín, základ, světlo, odlesk
+  const ZEL = {
+    javor: P('#1b3016', '#2b4f21', '#3c6c2d', '#548b3a', '#76a84d'), briza: P('#24381a', '#3d6424', '#5a8a30', '#7dab40', '#a6c95c'),
+    dub: P('#18280f', '#27431a', '#365a23', '#4a742e', '#648f3d'), buk: P('#1a2f19', '#284a26', '#376534', '#4c8043', '#6b9c55'),
+    ovocny: P('#203316', '#33561f', '#4a7a2a', '#65983a', '#8ab552'), borovice: P('#17231d', '#243526', '#34482e', '#516539', '#808f54'),
+    smrk: P('#0d2421', '#163d33', '#24594a', '#3f8162', '#93bb78'), sloup: P('#0e2018', '#173826', '#214e33', '#2d6640', '#3f824d'),
   };
-  const TRUNK = P('#2e1e14', '#4c3322', '#6a4a30');
-  const SNOWC = P('#9aa6b8', '#d6dde8', '#f4f7fb');
-  const season = SEASON;
-  function cell(slotIdx) { return [(slotIdx % COLS) * CW, Math.floor(slotIdx / COLS) * CH]; }
+  const ZL = P('#4a3a10', '#8a6a18', '#c49a28', '#e2c045', '#f4dd78'), OR = P('#4a2410', '#8a4418', '#c46a24', '#e2903a', '#f4b860'), CV = P('#3e1610', '#7a2a1a', '#a83e22', '#cc5a30', '#e88050'),
+    OL = P('#2a3214', '#465a1e', '#62782a', '#7f923a', '#a3ae54'), HN = P('#33230f', '#5c421c', '#80602a', '#9c7a3a', '#b89650'), MD = P('#3e2110', '#70401a', '#9c5a22', '#bd7a32', '#d89a4c');
+  // podzim podle druhu (varianta bere barvu postupně, část chomáčů sousední): javor žlutá až červená, bříza žlutá, dub ještě zelený a hnědne, buk měděný
+  const PODZIM = { javor: [ZL, OR, CV, ZL, OR, OL], briza: [ZL], dub: [OL, HN, OL, HN, MD], buk: [MD, OR, MD, HN], ovocny: [ZL, OR, CV, OL] };
+  const KVET_B = P('#5d5357', '#a9999f', '#d9ccd1', '#f2e9ed', '#ffffff'), KVET_R = P('#643646', '#ab5f76', '#d78ba2', '#efb8c8', '#ffe1ea');
+  const odstin = (p, r, g, b) => p.map((c) => [Math.min(255, c[0] * r), Math.min(255, c[1] * g), Math.min(255, c[2] * b)]);
+  const TRUNK = P('#2e1e14', '#4c3322', '#6a4a30'), SNOWC = P('#9aa6b8', '#d6dde8', '#f4f7fb');
+  const VETVICKY = P('#2c241f', '#4a3d34', '#66564a', '#857262', '#a08c7a');
+  const BARK = P('#633323', '#84432a', '#a55935', '#c86f3a', '#4d3a32', '#6b5146', '#8a6e60');   // borovice: 0–3 rezavá kůra v koruně, 4–6 borka dole
+  const rndOf = (sd) => { let s = 977 + sd * 7919; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+  const hs = (x, y, s) => { const v = Math.sin(x * 12.99 + y * 78.23 + s * 3.7) * 43758.5; return v - Math.floor(v); };
   function newBufC() { return { c: new Int16Array(CW * CH).fill(-1), rgb: new Uint8ClampedArray(CW * CH * 4) }; }
-  function setPx(B, x, y, rgb, tag = 1) { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= CW || y >= CH) return; const i = y * CW + x; B.c[i] = tag; B.rgb.set([...rgb, 255], i * 4); }
+  // značky pixelů: 2 kmen, 3 větev, 4 sníh, 5 zimní větvičky, 10+ listí
+  function setPx(B, x, y, rgb, tag = 1) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= CW || y >= CH) return; const i = y * CW + x; B.c[i] = tag; B.rgb.set([...rgb, 255], i * 4); }
   const L3 = (() => { const v = [-0.55, -0.62, 0.56]; const l = Math.hypot(...v); return v.map((q) => q / l); })();
-  function outline(B, col) {
+  function outline(B, col, kmen) {                              // obrys kolem listí (col) a kmene (kmen); tenké větve a sníh bez obrysu
     const add = [];
     for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
       if (B.c[y * CW + x] >= 0) continue;
-      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const X = x + dx, Y = y + dy; return X >= 0 && Y >= 0 && X < CW && Y < CH && B.c[Y * CW + X] >= 0; });
-      if (nb) add.push([x, y]);
+      let m = -1;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < CW && Y < CH) m = Math.max(m, B.c[Y * CW + X]); }
+      if (m >= 10) add.push([x, y, col]); else if (m === 2 && kmen) add.push([x, y, kmen]);
     }
-    for (const [x, y] of add) setPx(B, x, y, col, 0);
+    for (const [x, y, c] of add) setPx(B, x, y, c, 0);
   }
-  function blobCrown(B, cx, cy, rx, ry, pal, nBlobs, tagBase = 10) {
-    const blobs = [[cx, cy, Math.min(rx, ry) * 0.75]];
-    for (let i = 0; i < nBlobs; i++) {
-      const a = rnd() * Math.PI * 2, d = 0.35 + rnd() * 0.5;
-      blobs.push([cx + Math.cos(a) * rx * d * 0.62, cy + Math.sin(a) * ry * d * 0.55, Math.min(rx, ry) * (0.38 + rnd() * 0.22)]);
-    }
-    const own = new Int16Array(CW * CH).fill(-1);
+  // listí: elipsy [x, y, rx, ry, paleta, vzadu, střed x, y a poloměry celého chomáče] s roztřepeným okrajem; světlo se počítá
+  // na celý chomáč (elipsy jen tvarují obrys), pod horním chomáčem je stín
+  function listi(B, bl, pals, o) {
+    const own = new Int16Array(CW * CH).fill(-1), zb = new Float32Array(CW * CH).fill(-1e9);
+    bl.forEach(([bx, by, rx, ry], i) => {
+      for (let y = Math.max(0, Math.floor(by - ry)); y <= Math.min(CH - 1, Math.ceil(by + ry)); y++) for (let x = Math.max(0, Math.floor(bx - rx)); x <= Math.min(CW - 1, Math.ceil(bx + rx)); x++) {
+        const dx = (x + 0.5 - bx) / rx, dy = (y + 0.5 - by) / ry, d2 = dx * dx + dy * dy;
+        if (d2 > 1 || (d2 > 0.55 && hs(x, y, o.sd) < (d2 - 0.55) * o.rag)) continue;
+        if (o.trasy && dy > 0 && (x + i) % 3 === 0 && hs(x, i, o.sd) < dy * 1.6) continue;      // bříza: spodek chomáče visí v pramenech
+        const zz = Math.sqrt(1 - d2) * Math.min(rx, ry) - by * 0.02, j = y * CW + x;
+        if (zz > zb[j]) { zb[j] = zz; own[j] = i; }
+      }
+    });
     for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
-      let best = -1, bz = -1, nx = 0, ny = 0, nz = 0;
-      blobs.forEach(([bx, by, br], i) => {
-        const dx = (x + 0.5 - bx) / br, dy = (y + 0.5 - by) / br, d2 = dx * dx + dy * dy;
-        if (d2 > 1) return;
-        const dz = Math.sqrt(1 - d2), zz = dz * br - by * 0.02;
-        if (zz > bz) { bz = zz; best = i; nx = dx; ny = dy; nz = dz; }
-      });
-      if (best < 0) continue;
-      own[y * CW + x] = best;
-      let l = nx * L3[0] + ny * L3[1] + nz * L3[2];
-      const hsh = (Math.sin(x * 12.99 + y * 78.23 + seed * 0.001) * 43758.5) % 1;
-      const h = hsh < 0 ? hsh + 1 : hsh;
-      l += (h - 0.5) * 0.22 + (((x + y) & 1) ? 0.04 : -0.04);
+      const j = y * CW + x, i = own[j]; if (i < 0) continue;
+      const [ex, ey, erx, ery, p, back, bx = ex, by = ey, rx = erx, ry = ery] = bl[i], dx = (x + 0.5 - bx) / rx * 0.8, dy = (y + 0.5 - by) / ry * 0.8, h = hs(x, y, o.sd + 1);
+      const l = dx * L3[0] + dy * L3[1] * (o.ty || 1) + Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy)) * L3[2] + (h - 0.5) * 0.22 + (((x + y) & 1) ? 0.04 : -0.04);
       let t = l > 0.72 ? 4 : l > 0.45 ? 3 : l > 0.15 ? 2 : 1;
       if (h > 0.93 && t < 4) t++;
-      setPx(B, x, y, pal[t], tagBase + best);
-    }
-    // stín mezi chomáči listí
-    for (let y = 1; y < CH; y++) for (let x = 0; x < CW; x++) {
-      const o = own[y * CW + x], up = own[(y - 1) * CW + x];
-      if (o >= 0 && up >= 0 && o !== up && blobs[o][1] > blobs[up][1]) setPx(B, x, y, pal[1], tagBase + o);
+      const up = y ? own[j - CW] : -1;
+      if (up >= 0 && up !== i && by > (bl[up][7] ?? bl[up][1]) + 1) t = 1;
+      if (back) t = Math.min(2, Math.max(1, t - 1));
+      setPx(B, x, y, o.snow && t >= 3 && dy < 0.1 ? SNOWC[t - 2] : pals[p][t], 10);
     }
   }
-  function trunk(B, cx, y0, y1, w) {
-    for (let y = y0; y < y1; y++) for (let x = Math.round(cx - w / 2); x < Math.round(cx + w / 2); x++) setPx(B, x, y, x < cx ? TRUNK[2] : TRUNK[1], 2);
-  }
-  function deciduous(B, Hpx, Wpx, pal) {
-    const base = CH - 3, cx = CW / 2;
-    trunk(B, cx, Math.round(base - Hpx * 0.45), base, Math.max(2, Math.round(Wpx * 0.09)));
-    blobCrown(B, cx, base - Hpx * 0.62, Wpx / 2, Hpx * 0.36, pal, 6 + Math.floor(rnd() * 4));
-    outline(B, pal[0]);
-  }
-  function bareTree(B, Hpx, Wpx) {
-    const base = CH - 3, cx = CW / 2;
-    const tw = Math.max(2, Math.round(Wpx * 0.08));
-    trunk(B, cx, Math.round(base - Hpx * 0.4), base, tw);
-    const branch = (x, y, a, len, w, depth) => {
-      const steps = Math.max(2, Math.round(len));
-      for (let i = 0; i < steps; i++) {
-        const px = x + Math.cos(a) * i, py = y - Math.sin(a) * i;
-        for (let k = 0; k < Math.max(1, Math.round(w)); k++) setPx(B, px + k, py, depth < 2 ? TRUNK[1] : TRUNK[2], 3);
-        if (depth >= 2 && rnd() < 0.18) setPx(B, px, py - 1, SNOWC[2], 4);       // sníh na větvi
+  // listnatý strom: kmen (rovný, nakloněný, prohnutý), větve ke každému chomáči, chomáče v obálce koruny daného druhu
+  function listnac(B, Hpx, v, sd, D) {
+    const R = rndOf(sd), J = (a, b) => a + R() * (b - a);
+    const base = CH - 3, cx = CW / 2, top = base - Hpx, hw = Hpx * D.wr / 0.866 / 2, k = Hpx / 80;
+    const lean = J(-1, 1) * D.lean * Hpx, ph = R() * 6, asym = J(-1, 1) * 0.22, flip = R() < 0.5 ? 1 : -1;
+    const tx = (y) => { const u = (base - y) / Hpx; return cx + lean * u * u + Math.sin(u * 7 + ph) * D.kriv * k * Math.min(1, u * 3); };
+    const cbY = base - Hpx * D.cb * J(0.88, 1.12), forkY = D.lead ? top + Hpx * 0.07 : cbY - (cbY - top) * J(0.2, 0.35);   // spodek koruny; kam sahá kmen
+    const tw = Math.max(2, Math.round(Hpx * D.tw));
+    const env = (u) => { const [p, b0, e] = D.env; return u < p ? b0 + (1 - b0) * Math.sin(u / p * Math.PI / 2) : Math.pow(Math.cos((u - p) / (1 - p) * Math.PI / 2), e); };
+    const bl = [], lines = [], prx = Math.max(4.2, hw * D.pr);
+    const pad = (x, y, rx, back, vetev) => {                      // chomáč = pár menších elips kolem středu; větev od kmene a větvičky do elips
+      const ry = rx * D.fl, p = R() < 0.3 ? 1 : 0; y = Math.max(top + ry, y);
+      x = Math.max(cx - 46 + rx, Math.min(cx + 46 - rx, x));       // koruna nepřeroste buňku atlasu
+      if (vetev) {
+        const sdn = Math.sign(x - tx(y)) || 1, ya = Math.min(cbY + Hpx * 0.04, Math.max(forkY, y + Math.abs(x - tx(y)) * D.rise + ry * 0.4)), xa = tx(ya), ex = x - sdn * rx * 0.3, ey = y + ry * 0.3;
+        const mx = xa + (ex - xa) * 0.5, my = ya + (ey - ya) * 0.62 + J(-1.5, 1.5) * k;
+        lines.push([xa, ya, mx, my, Math.max(1, Math.round(tw * D.vw))], [mx, my, ex, ey, 1]);
       }
-      const ex = x + Math.cos(a) * len, ey = y - Math.sin(a) * len;
-      if (depth >= 4) { for (let i = 0; i < 6; i++) setPx(B, ex + (rnd() - 0.5) * 6, ey + (rnd() - 0.5) * 5, rnd() < 0.5 ? TRUNK[1] : TRUNK[0], 3); return; }
-      const n = 2 + (rnd() < 0.4 ? 1 : 0);
-      for (let i = 0; i < n; i++) branch(ex, ey, a + (rnd() - 0.5) * 1.3 + (i - (n - 1) / 2) * 0.55, len * (0.62 + rnd() * 0.15), w * 0.65, depth + 1);
+      bl.push([x, y, rx * 0.72, ry * 0.72, p, back, x, y, rx, ry]);
+      for (let q = 0, m = rx > 7 ? 4 : 3; q < m; q++) {
+        const a = (q + R()) / m * Math.PI * 2, r = rx * J(0.48, 0.68), sx = x + Math.cos(a) * rx * 0.55, sy = y + Math.sin(a) * ry * 0.5 + (D.trasy ? rx * 0.35 : 0);
+        bl.push([sx, sy, r, r * D.fl, p, back, x, y, rx, ry]); lines.push([x, y + ry * 0.3, sx, sy, 0]);
+      }
     };
-    branch(cx, base - Hpx * 0.4, Math.PI / 2, Hpx * 0.22, tw * 0.8, 0);
-    outline(B, [40, 32, 28]);
-  }
-  // zimní listnáč: kmen a hlavní větve, koruna z řídké sítě větviček (dither) a sníh na horních větvích
-  function winterTree(B, Hpx, Wpx) {
-    const base = CH - 3, cx = CW / 2;
-    trunk(B, cx, Math.round(base - Hpx * 0.5), base, Math.max(2, Math.round(Wpx * 0.08)));
-    const TW = P('#2c241f', '#4a3d34', '#66564a', '#857262', '#a08c7a');
-    const C = newBufC();
-    blobCrown(C, cx, base - Hpx * 0.62, Wpx / 2, Hpx * 0.36, TW, 6 + Math.floor(rnd() * 3));
-    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
-      const i = y * CW + x; if (C.c[i] < 0) continue;
-      const hsh = Math.abs(Math.sin(x * 91.7 + y * 47.3 + seed * 0.01) * 43758.5) % 1;
-      const keep = ((x + y) & 1) === 0 ? hsh < 0.7 : hsh < 0.18;
-      if (!keep) continue;
-      const lit = C.rgb[i * 4] >= TW[3][0] - 2;              // horní osvětlené větvičky
-      const up = y > 0 && C.c[(y - 1) * CW + x] < 0;
-      setPx(B, x, y, (lit && hsh < 0.55) || (up && hsh < 0.8) ? SNOWC[2] : [C.rgb[i * 4], C.rgb[i * 4 + 1], C.rgb[i * 4 + 2]], 11);
+    const n = Math.max(4, Math.round(D.np * (0.5 + Hpx / 160)));
+    for (let i = 0; i < n; i++) {
+      const u = (i + J(0.1, 0.9)) / n * 0.9, sdn = (i % 2 ? 1 : -1) * flip, y = cbY - u * (cbY - top), rx = prx * J(0.8, 1.2), W = hw * env(u) * (1 + asym * sdn);
+      pad(tx(y) + sdn * Math.max(D.open * W, (W - rx * 0.8) * J(0.35, 1)), y, rx, R() < D.back ? 1 : 0, 1);
     }
-    // hlavní větve do koruny
-    for (const a of [-0.9, -0.35, 0.3, 0.85]) {
-      const len = Hpx * (0.22 + rnd() * 0.08);
-      for (let k = 0; k < len; k++) setPx(B, cx + Math.sin(a) * k, base - Hpx * 0.45 - Math.cos(a) * k * 0.9, TRUNK[1], 3);
+    for (let q = 0, m = Math.round(D.fill * (0.5 + Hpx / 160)); q < m; q++) { const y = cbY - J(0.12, 0.8) * (cbY - top); pad(tx(y) + J(-0.3, 0.3) * hw * env(0.5), y, prx * J(0.8, 1.1), 0, 0); }   // chomáče před kmenem
+    pad(tx(top) + J(-1, 1) * 2 * k, top, prx * (D.lead ? 0.75 : 1), 0, 0);                                                                                                // vrcholek
+    const K = D.K || TRUNK, VK = D.VK || K;
+    const kostra = () => {
+      for (let y = Math.round(forkY); y < base; y++) {
+        const w = Math.max(1, Math.round(tw * (1 - (base - y) / Hpx * D.zuz))) + (tw > 2 && y >= base - 2 ? 1 : 0), x0 = Math.round(tx(y) - w / 2);
+        for (let x = x0; x < x0 + w; x++) {
+          const q = w < 2 ? 1 : x === x0 ? 2 : x === x0 + w - 1 ? 0 : 1;
+          setPx(B, x, y, D.cary && (hs(x >> 1, y, sd) < 0.2 || y > base - 3) ? D.cary : K[q], 2);       // bříza: černé čárky na bílé kůře
+        }
+      }
+      for (const [x0, y0, x1, y1, w] of lines) {
+        if (!w && !winter && D.trasy) continue;
+        const dx = x1 - x0, dy = y1 - y0, m = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)))), hor = Math.abs(dx) >= Math.abs(dy);
+        for (let q = 0; q <= m; q++) {
+          const x = Math.round(x0 + dx * q / m), y = Math.round(y0 + dy * q / m);
+          setPx(B, x, y, VK[w > 1 ? 2 : 1], 3); if (w > 1) for (let z = 1; z < w; z++) setPx(B, x + (hor ? 0 : z), y + (hor ? z : 0), VK[z === w - 1 ? 0 : 1], 3);
+        }
+      }
+    };
+    if (winter) {                                                  // holé větve, v místě chomáčů řídká síť větviček, navrchu sníh
+      kostra();
+      const C = newBufC(); listi(C, bl, [VETVICKY, VETVICKY], { sd, rag: D.rag });
+      for (let y = 1; y < CH; y++) for (let x = 0; x < CW; x++) {
+        const i = y * CW + x, h = hs(x, y, sd + 2);
+        if (B.c[i] === 3 && B.c[i - CW] < 0 && h < 0.5) setPx(B, x, y - 1, SNOWC[2], 4);
+        if (C.c[i] < 0 || B.c[i] >= 0 || !(((x + y) & 1) === 0 ? h < 0.55 : h < 0.1)) continue;
+        const lit = C.rgb[i * 4] >= VETVICKY[3][0] - 2, up = C.c[i - CW] < 0;
+        setPx(B, x, y, (lit && h < 0.4) || (up && h < 0.5) ? SNOWC[2] : D.VZ || [C.rgb[i * 4], C.rgb[i * 4 + 1], C.rgb[i * 4 + 2]], 5);
+      }
+      outline(B, K[0], D.KO || K[0]);
+      return;
     }
+    const f = 0.93 + R() * 0.14;                                   // každý strom trochu jiný odstín
+    let pals;
+    if (season === 'autumn') { const L = PODZIM[D.n]; pals = [L[v % L.length], L[(v + 1) % L.length]]; }
+    else if (season === 'spring') { const p = D.kvet && v % 3 < 2 ? (v === 1 ? KVET_R : KVET_B) : odstin(ZEL[D.n], 1.3, 1.27, 1.1); pals = [p, p]; }
+    else pals = [ZEL[D.n], ZEL[D.n]];
+    pals = pals.map((p) => odstin(p, f, f, f));
+    const o = { sd, rag: D.rag, trasy: D.trasy };
+    listi(B, bl.filter((b) => b[5]), pals, o);
+    kostra();
+    listi(B, bl.filter((b) => !b[5]), pals, o);
+    outline(B, pals[0][0], D.KO || K[0]);
   }
-  function conifer(B, Hpx, Wpx, pal, snow) {
-    const base = CH - 3, cx = CW / 2;
-    trunk(B, cx, base - Math.round(Hpx * 0.14), base, Math.max(2, Math.round(Wpx * 0.12)));
-    const tiers = 5 + Math.floor(rnd() * 3), top = base - Hpx, crownH = Hpx * 0.88;
-    for (let i = 0; i < tiers; i++) {
-      const tb = base - Hpx * 0.1 - crownH * (i / tiers) * 0.92, tt = top + (crownH / tiers) * (tiers - i - 1) * 0.15;
-      const wi = Wpx * (1 - i / tiers * 0.82) / 2;
-      for (let y = Math.floor(tt); y <= tb; y++) {
-        const f = (y - tt) / Math.max(1, tb - tt), hw = wi * f + (rnd() < 0.3 ? 1 : 0);
-        for (let x = Math.round(cx - hw); x <= Math.round(cx + hw); x++) {
-          const rel = (x - cx) / Math.max(1, hw);
-          let t = rel < -0.35 ? 3 : rel < 0.25 ? 2 : 1;
-          if (y > tb - 2) t = Math.max(1, t - 1);
-          if ((x * 7 + y * 13) % 11 === 0) t = Math.min(4, t + 1);
-          let c = pal[t];
-          if (snow && (y < tt + 2 + rnd() * 2 || (rel < 0 && y < tt + (tb - tt) * 0.35 && rnd() < 0.5))) c = rel < 0 ? SNOWC[2] : SNOWC[1];
-          setPx(B, x, y, c, 20 + i);
+  // smrk: úzký kužel se špičkou, větve v patrech s visícími konci, navrchu pater světlo, pod nimi tmavý stín, kmen jen dole
+  function smrk(B, Hpx, v, sd, D) {
+    const R = rndOf(sd), J = (a, b) => a + R() * (b - a), pal = odstin(ZEL.smrk, 1, 0.94 + R() * 0.12, 0.94 + R() * 0.12);
+    const base = CH - 3, cx = CW / 2, top = base - Hpx, hw = Hpx * D.wr / 0.866 / 2, lean = J(-1, 1) * 0.03 * Hpx;
+    const tx = (y) => cx + lean * ((base - y) / Hpx) ** 2;
+    const tw = Math.max(2, Math.round(Hpx * 0.05));
+    for (let y = Math.round(base - Hpx * 0.2); y < base; y++) for (let q = 0; q < tw; q++) setPx(B, Math.round(tx(y) - tw / 2) + q, y, TRUNK[q ? (q === tw - 1 ? 0 : 1) : 2], 2);
+    const n = Math.round(Hpx / 11) + 2, y0 = base - Hpx * J(0.08, 0.13), th = (y0 - top - 4) / n * 1.45 + 1;
+    for (let i = 0; i < n; i++) {                                  // odspodu, vyšší patro překrývá nižší
+      const f = i / n, yb = y0 - f * (y0 - top - 4);
+      for (const sdn of [-1, 1]) {
+        const w = Math.max(2, hw * (1 - f) ** 0.9 * J(0.8, 1.08)), po = Math.floor(R() * 3);
+        for (let dx = 0; dx <= w; dx++) {
+          const e = dx / w, zub = (dx + po) % 3 === 0 ? 2 : (dx + po) % 3 === 1 ? 0 : 1;
+          const yt = Math.round(yb - th * (1 - e) ** 1.25 + e * e * th * 0.22), hh = Math.max(2, Math.round(1.5 + (1 - e) * th * 0.7 + zub));
+          for (let q = 0; q < hh; q++) {
+            let c = q >= hh - 1 ? 0 : q >= hh - 2 - zub ? 1 : q < hh * 0.22 ? 4 : q < hh * 0.45 ? 3 : 2;
+            if (sdn > 0 && e > 0.3 && c > 1) c--;                  // světlo zleva
+            setPx(B, tx(yt) + sdn * dx, yt + q, D.snih && q < (sdn < 0 ? 2 : 1) + (hh > 5 ? 1 : 0) ? SNOWC[q || sdn > 0 ? 1 : 2] : pal[c], 10);
+          }
         }
       }
     }
-    outline(B, pal[0]);
+    for (let y = Math.round(top); y < top + 5; y++) setPx(B, tx(y), y, pal[y < top + 2 ? 3 : 2], 10);
+    outline(B, pal[0], TRUNK[0]);
   }
-  function columnar(B, Hpx, Wpx, pal, snow) {
-    const base = CH - 3, cx = CW / 2;
-    trunk(B, cx, base - 3, base, 2);
+  // borovice lesní (podle předloh): kmen dole šedohnědý, výš rezavý a zužuje se do vrcholu; rezavé větve se lomí a dělí
+  // na větvičky, na jejich koncích sedí ploché polštáře jehličí (světlý zubatý vršek, tmavý spodek), mezi nimi prosvítají větve
+  function borovice(B, Hpx, v, sd, D) {
+    const pal = v % 2 ? P('#273128', '#364330', '#4a5637', '#636c3f', '#7f864f') : ZEL.borovice, snow = winter, asym = v < 2 ? 0 : v % 2 ? 1 : -1;   // asym: 0 souměrná, ±1 strana s těžší korunou
+    const R = rndOf(sd), J = (a, b) => a + R() * (b - a);
+    const base = CH - 3, cx = CW / 2, top = base - Hpx, k = Hpx / 95, hw = Hpx * D.wr / 0.866 / 2, tw = Math.max(2, Math.round(Hpx * 0.042));
+    const cb = base - Hpx * (asym ? J(0.37, 0.43) : J(0.3, 0.35)), bend = (asym ? -asym * J(2, 5) : J(-2.5, 2.5)) * k, ph = R() * 6;   // nesouměrná: víc holého kmene, vrchol uhýbá od těžší strany
+    const tx = (y) => { const u = (base - y) / Hpx; return cx + bend * u * u + Math.sin(u * 9 + ph) * 1.2 * k * Math.min(1, u * 3); };
+    const back = [], front = [], lines = [];
+    const ln = (x0, y0, x1, y1, w) => {
+      const dx = x1 - x0, dy = y1 - y0, m = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)))), hor = Math.abs(dx) >= Math.abs(dy);
+      for (let q = 0; q <= m; q++) {
+        const x = Math.round(x0 + dx * q / m), y = Math.round(y0 + dy * q / m);
+        setPx(B, x, y, BARK[w > 1 ? 2 : w], 3); if (w > 1) setPx(B, x + (hor ? 0 : 1), y + (hor ? 1 : 0), BARK[0], 3);   // silná větev má tmavý spodek, tenké jsou tmavší
+      }
+    };
+    const add = (L, x, y, rx) => { const xm = hw * 1.05 - rx; L.push([Math.max(cx - xm, Math.min(cx + xm, x)), y, rx]); };   // koruna nepřeroste šířku (ani buňku atlasu)
+    const tuft = (L, x, y, sz) => {   // chomáč: polštář, za ním menší o kus výš a někdy třetí vedle
+      const rx = Math.max((Hpx < 50 ? 5.5 : 4.6) * Math.min(1, sz), Hpx * (Hpx < 80 ? 0.14 : 0.105) * sz * J(0.8, 1.2));   // malá borovice má chomáče poměrně větší, jinak z ní zbyde kostra větví
+      if (rx > 3) add(L, x + J(-0.7, 0.7) * rx, y - rx * J(0.35, 0.55), rx * J(0.6, 0.85));
+      if (rx > 5 && R() < 0.3) add(L, x + (R() < 0.5 ? -1 : 1) * rx * J(0.7, 1), y + rx * J(-0.1, 0.25), rx * J(0.5, 0.7));
+      add(L, x, y, rx);
+    };
+    const twig = (L, x, y, a, sd, len, sz) => {   // větvička se zlomem, na konci chomáč
+      const mx = x + sd * Math.cos(a) * len * 0.5, my = y - Math.sin(a) * len * 0.5, a2 = a + J(-0.6, 0.3);
+      const ex = mx + sd * Math.cos(a2) * len * 0.5, ey = my - Math.sin(a2) * len * 0.5;
+      lines.push([x, y, mx, my, 0], [mx, my, ex, ey, 0]); tuft(L, ex, ey, sz);
+    };
+    const limb = (y0, sd, X, a, sz, bare) => {   // hlavní větev: od kmene strmě, ke konci se pokládá; X dosah do strany, a úhel od vodorovné, bare = holá část od kmene
+      const L = R() < 0.3 ? back : front, x0 = tx(y0), rise = Math.min(X * Math.tan(a), Math.max(0, y0 - top - Hpx * 0.07 - (cb - top) * 0.4 * Math.min(1, X / hw) ** 2)), m = Hpx < 50 ? 2 : Hpx < 80 ? 3 : 4; let px = x0, py = y0;
+      for (let j = 1; j <= m; j++) {
+        const f = j / m, g = 1 - f, x = x0 + sd * X * (0.9 * g * f + f * f), y = y0 - rise * (1.3 * g * f + f * f) + (j < m ? (j % 2 ? -1 : 1) * J(0.8, 2.4) * k : 0);
+        lines.push([px, py, x, y, f <= 0.5 && Hpx > 60 ? 2 : 1]);
+        if (j < m && f >= bare && X > 6) { twig(L, x, y, j % 2 ? Math.min(1.4, a + J(0.5, 0.9)) : J(-0.25, 0.1), sd, X * J(0.25, 0.4), sz * 0.8); if (Hpx > 60 && R() < 0.45) tuft(L, x, y, sz * 0.65); }
+        px = x; py = y;
+      }
+      tuft(L, px, py, sz * 1.15);
+    };
+    const n = Math.round(Hpx / 13) + 1, flip = R() < 0.5 ? 1 : -1; let long = 0;
+    for (let i = 0; i < n; i++) {
+      const t = (i + J(0, 0.9)) / n, y0 = cb - t * (cb - top) * 0.65, sd = (i % 2 ? 1 : -1) * flip, v = t * 0.8 + 0.15;
+      let X = hw * Math.pow(Math.sin(Math.PI * (0.18 + 0.72 * v)), 0.7) * J(0.7, 0.9), a = 0.2 + t * 0.8 + J(-0.15, 0.15), sz = 1, bare = 0.3;   // silueta: nejširší pod polovinou koruny
+      if (asym && sd !== asym) {
+        if (i && !long && Hpx > 50) { long = 1; X = hw * J(0.9, 1); a = J(0.2, 0.35); sz = 0.6; bare = 0.6; }   // jedna dlouhá skoro vodorovná větev s malými chomáči na konci
+        else { X *= 0.5; sz = 0.6; bare = 2; }
+      } else if (asym) X *= 1.1;
+      limb(y0, sd, X, a, sz, bare);
+    }
+    tuft(front, tx(top), top + Hpx * 0.07, 1.1); for (const d of [-1, 1]) tuft(R() < 0.5 ? back : front, tx(top) + d * Hpx * J(0.07, 0.11), top + Hpx * J(0.11, 0.16), 0.9);   // vrcholek
+    for (let q = 0; q < (Hpx < 80 ? 4 : 2); q++) { const y = cb - (cb - top) * J(0.25, 0.7); tuft(front, tx(y) + J(-4, 4) * k * (Hpx < 80 ? 2 : 1), y, 0.75); }   // chomáče před kmenem
+    if (Hpx > 60) for (let q = 0; q < 2; q++) { const y = cb + J(2, 10) * k, d = R() < 0.5 ? -1 : 1; lines.push([tx(y), y, tx(y) + d * J(2, 4), y - J(0, 2), 1]); }   // pahýly pod korunou
+    const pad = ([x, y, rx], qi) => {   // plochý polštář po sloupcích: vršek půlelipsa × zuby, spodek skoro rovný
+      const per = Math.max(4, Math.round(rx * 0.7)), po = Math.floor(R() * per), xc = Math.round(x), yb0 = Math.round(y), w = Math.round(rx);
+      for (let dx = -w; dx <= w; dx++) {
+        const e = Math.sqrt(Math.max(0, 1 - (dx / (rx + 0.5)) ** 2)), saw = 1 - 0.35 * Math.abs(((dx + po + per * 9) % per) / per * 2 - 1);
+        const hh = Math.max(1, Math.round(rx * 0.9 * Math.pow(e, 0.8) * saw + R() * 0.6)), yb = yb0 - Math.round((1 - e) * rx * 0.25);
+        for (let d = 0; d < hh; d++) {
+          let c = d === hh - 1 ? (hh > 2 ? 0 : 1) : d === 0 ? 4 : d === 1 ? (hh > 3 && saw > 0.7 ? 3 : 2) : d === 2 && hh > 5 ? 2 : 1;
+          if (dx > rx * 0.45 && c > 1) c--;                                                          // světlo zleva
+          setPx(B, xc + dx, yb - hh + 1 + d, snow && (!d || (d === 1 && hh > 3 && saw > 0.75)) ? SNOWC[d ? 1 : 2] : pal[c], 10 + qi);
+        }
+      }
+    };
+    const byY = (p, q) => p[1] - q[1];                                                               // odshora dolů, nižší polštáře vpředu
+    back.sort(byY).forEach(pad);
+    for (let y = Math.round(top + Hpx * 0.04); y < base; y++) {                                                // kmen
+      const w = Math.max(1, Math.round(tw * (1 - (base - y) / Hpx * 0.75))) + (tw > 2 && y >= base - 2 ? 1 : 0), x0 = Math.round(tx(y) - w / 2);
+      for (let x = x0; x < x0 + w; x++) {
+        const q = w < 2 ? 1 : x === x0 ? 2 : x === x0 + w - 1 ? 0 : 1, grey = y + ((x + y) & 1) * 2 > cb + 1;   // přechod borky do rezavé rozsypaný přes 2 px
+        setPx(B, x, y, grey ? BARK[4 + ((x * 3 + y * 5) % 7 ? q : 0)] : BARK[1 + q], 2);
+      }
+    }
+    lines.forEach((l) => ln(...l));
+    front.sort(byY).forEach(pad);
+  }
+  function sloup(B, Hpx, v, sd, D) {                               // sloupovitý strom (topol, túje)
+    const pal = v % 2 ? ZEL.smrk : ZEL.sloup, base = CH - 3, cx = CW / 2, Wpx = Math.max(5, Hpx * D.wr / 0.866);
+    for (let y = base - 3; y < base; y++) for (let x = cx - 1; x < cx + 1; x++) setPx(B, x, y, x < cx ? TRUNK[2] : TRUNK[1], 2);
     const cy = base - Hpx * 0.52, rx = Wpx / 2, ry = Hpx * 0.5;
     for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
       const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry, d2 = dx * dx + dy * dy;
@@ -1490,29 +1737,40 @@ function pamModely(W, R, X) {
       let l = dx * L3[0] * 1.2 + dy * L3[1] * 0.4 + Math.sqrt(1 - d2) * L3[2];
       if ((x * 5 + y * 3) % 7 === 0) l -= 0.15;
       const t = l > 0.62 ? 4 : l > 0.38 ? 3 : l > 0.1 ? 2 : 1;
-      setPx(B, x, y, snow && dy < -0.55 && dx < 0.2 ? SNOWC[2] : pal[t], 30);
+      setPx(B, x, y, winter && dy < -0.55 && dx < 0.2 ? SNOWC[2] : pal[t], 10);
     }
     outline(B, pal[0]);
   }
-  // sloty atlasu: [druh][velikost] -> seznam slotů
-  const DEC_H = [8, 13, 19], CON_H = [9, 15, 22], COL_H = [5, 14], BUSH_H = 3;
-  const decPals = season === 'autumn' ? [G.autumn[0], G.autumn[1], G.autumn[2], G.autumn[3], G.autumn[4], G.autumn[0], G.autumn[1], G.autumn[2]]
-    : season === 'spring' ? [G.spring[0], G.spring[1], G.spring[0], G.spring[1], G.spring[0], G.spring[1], G.spring[0], G.spring[1], G.spring[0], G.spring[1], G.spring[0], G.blossomW]
-    : [G.summer[0], G.summer[1], G.summer[2], G.summer[0], G.summer[1], G.summer[2], G.summer[0], G.summer[1]];
-  const winter = season === 'winter';
-  const slots = { dec: [[], [], []], con: [[], [], []], col: [[], []], bush: [] };
+  function ker(B, Hpx, v, sd) {
+    const R = rndOf(sd), J = (a, b) => a + R() * (b - a), cx = CW / 2, cy = CH - 3 - Hpx * 0.46;
+    const pal = winter ? P('#2e2620', '#4a3e34', '#625244', '#d6dde8', '#f4f7fb') : season === 'autumn' ? [OL, ZL, OR, HN][v % 4] : odstin([ZEL.javor, ZEL.ovocny, ZEL.buk, ZEL.dub][v % 4], ...(season === 'spring' ? [1.3, 1.27, 1.1] : [1, 1, 1]));
+    const bl = [[cx, cy, 8, 5, 0, 0]]; for (let q = 0; q < 4; q++) bl.push([cx + J(-1, 1) * 7, cy + J(-0.4, 0.6) * 3, J(4, 5.5), J(3, 4), 0, 0]);
+    listi(B, bl, [pal], { sd, rag: 1.2 }); outline(B, pal[0]);
+  }
+  // druhy: H výšky kreseb (m), nv variant, wr šířka koruny / výška, cb spodek koruny, tw tloušťka kmene, zuz zúžení kmene, lead kmen až do vrcholu,
+  // np chomáčů po obvodu, fill před kmenem, pr velikost a fl zploštění chomáče, open jak daleko od kmene chomáče začínají (kmen je vidět),
+  // back podíl chomáčů za větvemi, rise stoupání větví, vw tloušťka větví, env obálka koruny [kde je nejširší, šířka dole, špičatost],
+  // K kůra (tmavá, střední, světlá), st těleso pro stín [kužel?, poloměr / výška, půlvýška koruny / výška]. Pořadí je číslo druhu ve stromKresba.
+  const DRUHY = [
+    { n: 'javor', f: listnac, H: [8, 13, 19], nv: 6, wr: 0.7, cb: 0.3, tw: 0.07, zuz: 0.5, lead: 0, np: 9, fill: 3, pr: 0.4, fl: 0.8, open: 0.1, back: 0.25, rise: 0.7, vw: 0.5, rag: 1.6, lean: 0.04, kriv: 0.8, env: [0.4, 0.55, 0.75], K: P('#33271f', '#574536', '#7a6450'), st: [0, 0.3, 0.35] },
+    { n: 'briza', f: listnac, H: [7, 12, 17], nv: 6, wr: 0.5, cb: 0.3, tw: 0.04, zuz: 0.7, lead: 1, np: 11, fill: 0, pr: 0.3, fl: 1.25, open: 0.45, back: 0.3, rise: 0.9, vw: 0, rag: 2.6, trasy: 1, lean: 0.1, kriv: 2, env: [0.4, 0.5, 1.1], K: P('#8f8f86', '#c9c9c0', '#f1f1ea'), KO: [112, 112, 106], VK: P('#2a2220', '#3a2e2a', '#4a3a34'), VZ: [84, 58, 60], cary: [38, 36, 34], st: [0, 0.2, 0.34] },
+    { n: 'dub', f: listnac, H: [8, 13, 18], nv: 6, wr: 0.76, cb: 0.28, tw: 0.11, zuz: 0.35, lead: 0, np: 10, fill: 3, pr: 0.36, fl: 0.62, open: 0.1, back: 0.25, rise: 0.3, vw: 0.5, rag: 1.4, lean: 0.03, kriv: 1.2, env: [0.35, 0.8, 0.6], K: P('#2a1c12', '#4a3020', '#684830'), st: [0, 0.34, 0.36] },
+    { n: 'buk', f: listnac, H: [10, 16, 23], nv: 6, wr: 0.6, cb: 0.36, tw: 0.055, zuz: 0.75, lead: 1, np: 11, fill: 3, pr: 0.42, fl: 0.6, open: 0.1, back: 0.25, rise: 0.6, vw: 0.4, rag: 1.4, lean: 0.02, kriv: 0.4, env: [0.35, 0.55, 0.9], K: P('#3a3a38', '#6b6a64', '#96948a'), st: [0, 0.27, 0.32] },
+    { n: 'ovocny', f: listnac, H: [5, 8], nv: 6, wr: 0.68, cb: 0.3, tw: 0.07, zuz: 0.5, lead: 0, np: 6, fill: 2, pr: 0.5, fl: 0.85, open: 0, back: 0.2, rise: 0.5, vw: 0.5, rag: 1.6, lean: 0.07, kriv: 1, env: [0.45, 0.6, 0.7], kvet: 1, st: [0, 0.3, 0.35] },
+    { n: 'borovice', f: borovice, H: [9, 15, 22], nv: 4, wr: 0.6, st: [0, 0.27, 0.22] },
+    { n: 'smrk', f: smrk, H: [9, 15, 22], nv: 4, wr: 0.4, snih: winter, st: [1, 0.19] },
+    { n: 'sloup', f: sloup, H: [5, 14], nv: 3, wr: 0.22, st: [1, 0.11] },
+    { n: 'ker', f: ker, H: [3], nv: 4, st: [0, 0.5, 0.45] },
+  ];
+  // sloty atlasu: druh -> velikost -> varianty; semínko nezávisí na období
+  const ROWS = Math.ceil(DRUHY.reduce((a, D) => a + D.H.length * D.nv, 0) / COLS);
+  const atlas = document.createElement('canvas'); atlas.width = CW * COLS; atlas.height = CH * ROWS;
+  const actx = atlas.getContext('2d');
+  const cell = (slotIdx) => [(slotIdx % COLS) * CW, Math.floor(slotIdx / COLS) * CH];
   let slot = 0;
-  const draw = (fn) => { const B = newBufC(); fn(B); const [ox, oy] = cell(slot); actx.putImageData(new ImageData(B.rgb, CW, CH), ox, oy); return slot++; };
-  DEC_H.forEach((H, si) => { for (let v = 0; v < (season === 'spring' ? 12 : 8); v++) slots.dec[si].push(draw((B) => winter ? winterTree(B, H * 0.866 / PX, H * 0.62 / PX) : deciduous(B, H * 0.866 / PX, H * 0.62 / PX, decPals[v % decPals.length]))); });
-  // na jaře kvete jen část stromů (bílá, výjimečně růžová) – víc zelených variant v atlasu
-  if (season === 'spring') slots.dec[1][5] = draw((B) => deciduous(B, DEC_H[1] * 0.866 / PX, DEC_H[1] * 0.62 / PX, G.blossomP));
-  CON_H.forEach((H, si) => { for (let v = 0; v < 4; v++) slots.con[si].push(draw((B) => conifer(B, H * 0.866 / PX, H * 0.42 / PX, G.conifer[v % 2], winter))); });
-  COL_H.forEach((H, si) => { for (let v = 0; v < 3; v++) slots.col[si].push(draw((B) => columnar(B, H * 0.866 / PX, Math.max(5, H * 0.22 / PX), G.conifer[v % 2], winter))); });
-  for (let v = 0; v < 4; v++) slots.bush.push(draw((B) => {
-    const pal = winter ? P('#2e2620', '#4a3e34', '#625244', '#d6dde8', '#f4f7fb') : decPals[v * 2 % decPals.length];
-    blobCrown(B, CW / 2, CH - 3 - BUSH_H * 0.4 / PX, 2.2 / PX, BUSH_H * 0.42 / PX, pal, 4); outline(B, pal[0]);
-  }));
-  window.TREE_EXPORT = () => ({ url: atlas.toDataURL(), slots, CW, CH, DEC_H, CON_H, COL_H, BUSH_H });   // kresby stromů pro prohlížeč (node render.mjs stromy=site/stromy)
+  DRUHY.forEach((D, di) => { D.s = D.H.map((H, si) => Array.from({ length: D.nv }, (_, v) => { const B = newBufC(); D.f(B, H * 0.866 / PX, v, di * 1000 + si * 100 + v, D); actx.putImageData(new ImageData(B.rgb, CW, CH), ...cell(slot)); return slot++; })); });
+  const META = { CW, CH, druhy: DRUHY.map(({ n, H, s }) => ({ n, H, s })) };
+  window.TREE_EXPORT = () => ({ url: atlas.toDataURL(), ...META });   // kresby stromů pro prohlížeč (node render.mjs stromy=site/stromy)
   const tex = new THREE.CanvasTexture(atlas);
   tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.NoColorSpace;
   // instance billboardů
@@ -1539,18 +1797,13 @@ function pamModely(W, R, X) {
   }), n);
   allMats.push(bb.material);
   const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), sc = new THREE.Vector3();
-  const hsh = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
-  T.forEach(([x, y, z, h, conif, kind], i) => {
-    const r = hsh(Math.round((x + OFFX) * 100) / 100, Math.round((y + OFFY) * 100) / 100);   // světové souřadnice
-    let list, Hc;
-    if (kind === 1) { list = slots.bush; Hc = BUSH_H; }
-    else if (kind === 3) { const si = h < 8 ? 0 : 1; list = slots.col[si]; Hc = COL_H[si]; }
-    else if (conif) { const si = h < 12 ? 0 : h < 18 ? 1 : 2; list = slots.con[si]; Hc = CON_H[si]; }
-    else { const si = h < 10.5 ? 0 : h < 16 ? 1 : 2; list = slots.dec[si]; Hc = DEC_H[si]; }
-    const sl = list[Math.floor(r * list.length)];
+  if (T.some((t) => t[4] === 2)) for (const t of T) if (t[4] === 1) t[4] = 3;   // scéna s borovicemi z dat (mesto.json): ostatní jehličnany jsou smrky, borovice se nelosují navíc
+  const druh = new Uint8Array(n);
+  T.forEach((t, i) => {
+    const [x, y, z, h] = t, [sl, s_, d] = stromKresba(META, t, x + OFFX, y + OFFY);   // světové souřadnice
+    druh[i] = d;
     const [ox, oy] = cell(sl);
     aTile[i * 2] = ox / atlas.width; aTile[i * 2 + 1] = 1 - (oy + CH) / atlas.height;
-    const s_ = Math.max(0.75, Math.min(1.3, h / Hc));
     pos.set(x, z, -y);
     m4.compose(pos, cam.quaternion, sc.set(s_, s_, 1));
     bb.setMatrixAt(i, m4);
@@ -1564,10 +1817,11 @@ function pamModely(W, R, X) {
   const crownG = new THREE.IcosahedronGeometry(1, 0), coneG = new THREE.ConeGeometry(1, 1, 6);
   const crowns = new THREE.InstancedMesh(crownG, shadowMat, n), cones = new THREE.InstancedMesh(coneG, shadowMat, n);
   let kc = 0, kk = 0; const q = new THREE.Quaternion();
-  for (const [x, y, z, h, conif, kind] of T) {
-    if (conif || kind === 3) { m4.compose(pos.set(x, z + h * 0.5, -y), q, sc.set(h * (kind === 3 ? 0.11 : 0.2), h, h * (kind === 3 ? 0.11 : 0.2))); cones.setMatrixAt(kk++, m4); }
-    else { const r = kind === 1 ? h * 0.5 : h * 0.31, ch = kind === 1 ? h * 0.45 : h * 0.4; m4.compose(pos.set(x, z + h - ch, -y), q, sc.set(r, ch, r)); crowns.setMatrixAt(kc++, m4); }
-  }
+  T.forEach(([x, y, z, h], i) => {
+    const [kuzel, r, ch] = DRUHY[druh[i]].st;
+    if (kuzel) { m4.compose(pos.set(x, z + h * 0.5, -y), q, sc.set(h * r, h, h * r)); cones.setMatrixAt(kk++, m4); }
+    else { m4.compose(pos.set(x, z + h * (1 - ch), -y), q, sc.set(h * r, h * ch, h * r)); crowns.setMatrixAt(kc++, m4); }
+  });
   crowns.count = kc; cones.count = kk;
   for (const m of [crowns, cones]) { m.frustumCulled = false; m.layers.set(2); world.add(m); }
   window.TREE_ATLAS = atlas; window.TREE_BB = bb;
@@ -1620,6 +1874,7 @@ const ext = (x, h, y) => {
     for (const [x, y] of b.p) ext(x, btop, y);
   }
   for (const t of scene.trees) ext(t[0], t[2] + t[3], t[1]);
+  for (const s of scene.skaly || []) ext(s[0], s[3], s[1]);
   for (const st of Object.values(window.PAM_STATS)) if (st.vrsek > -1e8) {   // vlastní modely památek (věž může být vyšší než budova v datech)
     const [a, b, c, d] = st.obalka; for (const [x, y] of [[a, b], [c, b], [c, d], [a, d]]) ext(x - OFFX, st.vrsek + 2, y - OFFY);
   }

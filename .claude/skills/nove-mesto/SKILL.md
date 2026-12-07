@@ -10,7 +10,8 @@ Před dlouhými kroky řekni, kolik budou trvat.
 Kontrolní body, na které se nezapomíná:
 1. Prostředí (`./setup.sh`) a katalog https://izomapa.fun/mesta/ – je už město hotové?
 2. `novy_mesto.py` → počet čtverců a odhad času; u velkého města nabídni `--max 4`.
-3. Zeptej se na rozlišení (základní / detailní), MHD, zvířata, potoky, letadla, sypače. Volby zapiš do
+3. Zeptej se na rozlišení (základní / detailní), MHD, zvířata, potoky, letadla, sypače a další volby z kroku 3
+   v CLAUDE.md. Volby zapiš do
    `mesto.json`, stáda do `assets/upresneni.json` – před stavbou.
 4. Texty v `mesto.json` (rod: „Izometrická Chrastava“).
 5. `./postav.sh` na pozadí.

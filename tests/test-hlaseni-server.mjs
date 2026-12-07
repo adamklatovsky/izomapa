@@ -20,8 +20,21 @@ assert.equal((await set({}, '{"target":')).status, 400, 'vadné JSON');
 assert.equal((await set({}, 'null')).status, 400, 'JSON null');
 assert.equal(updates, 2);
 
+// heslo: s diakritikou (prohlížeč posílá UTF-8), jiné stejně dlouhé, bez hlavičky
+const admin = (pass, env2) => worker.fetch(new Request('https://mapa.cz/api/admin/list', { headers: pass === null ? {} : { authorization: 'Basic ' + Buffer.from('a:' + pass).toString('base64') } }), env2);
+const penv = { ...env, DB: { prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }) }), all: async () => ({ results: [] }) }) } };
+assert.equal((await admin('heslo', penv)).status, 200, 'správné heslo');
+assert.equal((await admin('hesla', penv)).status, 401, 'jiné heslo stejné délky');
+assert.equal((await admin(null, penv)).status, 401, 'bez přihlášení');
+assert.equal((await admin('žluťoučký', { ...penv, ADMIN_PASSWORD: 'žluťoučký' })).status, 200, 'heslo s diakritikou');
+
+// bez SALT se hlášení neuloží (z otisku se solí známou z kódu by šla dopočítat IP)
+assert.equal((await worker.fetch(new Request('https://mapa.cz/api/report', { method: 'POST', headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ target: 'pt:1,1', note: 'tady nic není' }) }), { DB: fake, ASSETS })).status, 503, 'bez SALT');
+assert.equal(updates, 2);
+
 // limit 3/h na skutečném SQLite se schématem z migrace (node:sqlite je až od Node 22.5)
-let sqlite; try { sqlite = await import('node:sqlite'); } catch { console.log('OK: Origin a JSON v administraci (limit přeskočen, chybí node:sqlite)'); process.exit(0); }
+let sqlite; try { sqlite = await import('node:sqlite'); } catch { console.log('OK: Origin a JSON v administraci, heslo, povinná sůl (limit přeskočen, chybí node:sqlite)'); process.exit(0); }
 const db = new sqlite.DatabaseSync(':memory:');
 for (const f of fs.readdirSync('hlaseni/migrations').sort()) db.exec(fs.readFileSync('hlaseni/migrations/' + f, 'utf8'));
 // jako D1: prepare(sql)[.bind(...)].first/all/run, run vrací { meta: { changes } }
@@ -52,4 +65,4 @@ db.exec("UPDATE reports SET created = datetime('now', '-2 hours') WHERE id = 1")
 assert.equal(await st('192.0.2.9'), 200);
 assert.equal(db.prepare('SELECT dev FROM reports WHERE id = 1').get().dev, null);
 assert.ok(db.prepare('SELECT COUNT(*) n FROM reports WHERE dev IS NOT NULL').get().n > 0, 'čerstvé otisky zůstávají kvůli limitu');
-console.log('OK: Origin a JSON v administraci, limit v jednom příkazu, IPv6 /64, 409, mazání otisku');
+console.log('OK: Origin a JSON v administraci, heslo, povinná sůl, limit v jednom příkazu, IPv6 /64, 409, mazání otisku');

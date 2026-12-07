@@ -1,0 +1,10 @@
+{
+  "id": "ptaci",
+  "name": "Ptáci na jezeře",
+  "version": "1.0.0",
+  "description": "Labutě a kachny v hloučcích u břehů (na jaře a v létě s mláďaty), volavky v rákosí, v zimě racci na ledu, kolonie racků na ostrůvku, racci za parníkem a za soumraku přelet hejna (ilustrační, poloha podle hodin).",
+  "hook": "overlay_hook.py",
+  "scripts": [
+    "ptaci.js"
+  ]
+}

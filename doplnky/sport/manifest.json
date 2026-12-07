@@ -1,0 +1,8 @@
+{
+  "id": "sport",
+  "name": "Sport na hřištích",
+  "version": "1.0.0",
+  "description": "Ilustrační hráči na hřištích z dat (prep.py, klíč sport ve scéně): fotbal (ve všední dny trénink, o víkendu zápas s rozhodčím), malá kopaná, tenis a plážový volejbal s míčem. Vše podle hodin, všichni návštěvníci vidí totéž.",
+  "hook": "overlay_hook.py",
+  "scripts": ["sport.js"]
+}
