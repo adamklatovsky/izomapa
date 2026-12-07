@@ -12,16 +12,16 @@
     }
     NL.beams.length = NL.head.length = NL.tail.length = 0;
   }
-  // je bod světa (x, y, z) z pohledu mapy zakrytý budovou, mostovkou nebo stromem? (stejné tvary jako ořez vozidel v drawBehindTrees)
+  // čím je bod světa (x, y, z) z pohledu mapy zakrytý: 0 ničím, 1 stromem, 2 budovou nebo mostovkou (stejné tvary jako ořez vozidel v drawBehindTrees)
   function svetloSkryte(x, y, z) {
-    const [ix, iy] = toImg(x, y, z);
+    const [ix, iy] = toImg(x, y, z); let strom = 0;
     for (const q of treeShapes(x, y, z, [ix - 1, iy - 1, ix + 1, iy + 1])) {
-      if (q[0] === 2) { if (stromPixel(q, ix, iy)) return true; }
-      else if (q[0] === 0) { const [a, b, r] = [q[1], q[2], q[3]]; if (iy >= a[1] && iy <= b[1] && Math.abs(ix - a[0]) <= r * (iy - a[1]) / Math.max(1e-6, b[1] - a[1])) return true; }
-      else if (q[0] === 1) { const dx = (ix - q[1][0]) / q[2], dy = (iy - q[1][1]) / q[3]; if (dx * dx + dy * dy <= 1) return true; }
-      else if (q[0] === 3) { let c = false; const h = q[1]; for (let i = 0, j = h.length - 1; i < h.length; j = i++) if ((h[i][1] > iy) !== (h[j][1] > iy) && ix < (h[j][0] - h[i][0]) * (iy - h[i][1]) / (h[j][1] - h[i][1]) + h[i][0]) c = !c; if (c) return true; }
+      if (q[0] === 2) { if (stromPixel(q, ix, iy)) strom = 1; }
+      else if (q[0] === 0) { const [a, b, r] = [q[1], q[2], q[3]]; if (iy >= a[1] && iy <= b[1] && Math.abs(ix - a[0]) <= r * (iy - a[1]) / Math.max(1e-6, b[1] - a[1])) strom = 1; }
+      else if (q[0] === 1) { const dx = (ix - q[1][0]) / q[2], dy = (iy - q[1][1]) / q[3]; if (dx * dx + dy * dy <= 1) strom = 1; }
+      else if (q[0] === 3) { let c = false; const h = q[1]; for (let i = 0, j = h.length - 1; i < h.length; j = i++) if ((h[i][1] > iy) !== (h[j][1] > iy) && ix < (h[j][0] - h[i][0]) * (iy - h[i][1]) / (h[j][1] - h[i][1]) + h[i][0]) c = !c; if (c) return 2; }
     }
-    return false;
+    return strom;
   }
   // Text na plátně (měření, obrys) je nejdražší operace snímku: čísla linek a názvy čtvrtí se nakreslí jednou do obrázku
   // a pak se jen kopírují na celé pixely (z Liberce, 25. 11. 2026). Po dotažení písma se obrázky kreslí znovu.

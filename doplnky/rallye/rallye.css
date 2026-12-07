@@ -1,0 +1,143 @@
+/* Rallye (doplněk): okno s tratěmi, přístroje při jízdě, stavba trati. Barvy a písma z proměnných mapy.
+   Čísla (časy, rychlost, zatáčky, tabulka) jsou běžným písmem mapy, ne pixelovým: pixelové číslice se v rychlosti špatně čtou. */
+.ral-dlg { max-width: 600px; }
+.ral-dlg::backdrop { background: rgba(10, 14, 24, .28) !important; }   /* za oknem je vidět vybraná trať na mapě */
+@media (min-width: 1001px) { .ral-dlg { margin-left: max(24px, 4vw); max-width: min(560px, 44vw); } }
+.ral-vysl { margin: 0 0 10px !important; padding: 8px 10px; background: var(--panel-2); border: 2px solid var(--lamp); font-weight: 700; color: var(--lamp); font-variant-numeric: tabular-nums; }
+.ral-zapis { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 10px; background: var(--panel-2); border: 2px solid var(--edge); }
+.ral-zapis label { display: flex; align-items: center; gap: 8px; }
+.ral-zapis input { width: 11em; padding: 5px 8px; font: inherit; color: var(--ink); background: var(--panel); border: 2px solid var(--edge); }
+.ral-zapis input:focus-visible { outline: 2px solid var(--lamp); outline-offset: 1px; }
+.ral-zapis span { font-size: .85rem; color: var(--muted); }
+.ral-trate { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 8px 0 10px; }
+.ral-trat { display: grid; gap: 2px; text-align: left; cursor: pointer; padding: 7px 9px; background: var(--panel-2); color: var(--ink); border: 2px solid var(--edge); box-shadow: 2px 2px 0 rgba(0, 0, 0, .35); font: inherit; }
+.ral-trat b { font-family: var(--display); font-weight: 500; }
+.ral-trat span { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ral-trat.on { border-color: var(--lamp); background: #2b3854; }
+.ral-trat.on b { color: var(--lamp); }
+.ral-detail { min-height: 96px; }
+.ral-cisla { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 !important; font-size: .9rem; color: var(--muted); }
+.ral-cisla b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ral-tab { border-collapse: collapse; width: 100%; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.ral-tab th, .ral-tab td { padding: 2px 6px; text-align: left; white-space: nowrap; }
+.ral-tab th { color: var(--muted); font-weight: 400; }
+.ral-tab td.jm { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* jméno bere zbytek šířky a nikdy tabulku neroztáhne přes okno */
+.ral-tab caption { text-align: left; padding: 0 6px 2px; font-family: var(--display); color: var(--grass); letter-spacing: .06em; }
+.ral-tab tr:nth-child(2) td { color: var(--lamp); font-weight: 700; }
+.ral-tab tr.ja td { background: #2b3854; }
+.ral-rucka { padding: 8px 10px; background: var(--panel-2); border: 2px solid var(--lamp); }   /* ruční brzda: vypíchnutá v pravidlech */
+.ral-rucka b { color: var(--lamp); }
+.ral-akce { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 8px !important; }
+.px-btn.ral-hl { background: var(--tile); border-color: #e27a5c; color: #fff; }
+@media (min-width: 1001px) { .ral-jen-mobil { display: none; } }   /* náhled trati: na počítači je trať vidět vedle okna */
+
+/* přístroje: čas, průběh a rozpis nahoře uprostřed, rychloměr vpravo dole */
+.ral-hud { position: fixed; inset: 0; z-index: 6; pointer-events: none; color: var(--ink); font-family: var(--body); font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; }
+.ral-nahore { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; width: min(460px, calc(100% - 24px)); }
+.ral-cas { display: flex; align-items: baseline; gap: 12px; padding: 4px 14px; background: var(--panel); border: 2px solid var(--edge); box-shadow: 4px 4px 0 rgba(0, 0, 0, .35); }
+.ral-cas b { font-size: 1.7rem; font-weight: 700; color: var(--lamp); }
+.ral-cas span { font-size: .95rem; } .ral-cas span.plus { color: #ff8f73; } .ral-cas span.minus { color: var(--grass); }
+.ral-cas span:empty { display: none; }
+.ral-cas [data-h="odstup"] { font-size: 1.25rem; font-weight: 700; min-width: 3.2em; text-align: right; }   /* průběžný odstup od soupeře */
+.ral-prubeh { position: relative; width: 100%; height: 6px; background: rgba(29, 38, 56, .85); border: 2px solid var(--edge); }
+.ral-prubeh i { position: absolute; inset: 0; background: var(--lamp); transform-origin: left; transform: scaleX(0); }
+.ral-prubeh u { position: absolute; top: -3px; width: 4px; height: 12px; margin-left: -2px; background: #9fd2f2; left: 0; }
+.ral-rozpis { display: flex; gap: 8px; min-height: 46px; }
+.ral-zat { display: flex; align-items: center; gap: 6px; padding: 3px 10px; background: rgba(35, 45, 66, .9); border: 2px solid var(--edge); opacity: .78; }
+.ral-zat.ted { opacity: 1; border-color: var(--lamp); }
+.ral-zat i { font-style: normal; font-size: 1.5rem; line-height: 1; }   /* šipka se v rallye.js natáčí podle směru trati na obrazovce */
+.ral-zat.cil b { color: #fff; font-size: 1.2rem; text-transform: uppercase; }
+.ral-zat b { font-size: 1.45rem; font-weight: 700; line-height: 1; }
+.ral-zat u { text-decoration: none; font-size: .8rem; color: var(--muted); min-width: 38px; }
+.ral-zat.st1 b, .ral-zat.st2 b { color: #ff7a5c; } .ral-zat.st3 b { color: #ffb347; } .ral-zat.st4 b { color: var(--lamp); } .ral-zat.st5 b, .ral-zat.st6 b { color: var(--grass); }
+.ral-info { min-height: 1.4em; font-size: 1.05rem; font-weight: 700; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .7), 0 0 6px rgba(0, 0, 0, .8); }
+.ral-info.varuj { padding: 4px 14px; background: var(--tile); border: 2px solid #8a3a22; box-shadow: 4px 4px 0 rgba(0, 0, 0, .35); text-shadow: none; text-align: center; }   /* mimo trať: postup se nepočítá */
+@media (min-width: 1001px) and (pointer: fine) {   /* na počítači hlášení zatáček velké: čte se koutkem oka */
+  .ral-nahore { width: min(680px, calc(100% - 24px)); }
+  .ral-rozpis { gap: 12px; min-height: 80px; }
+  .ral-zat { gap: 14px; padding: 8px 20px; border-width: 3px; }
+  .ral-zat i { font-size: 3rem; } .ral-zat b { font-size: 2.8rem; } .ral-zat u { font-size: 1.15rem; min-width: 58px; }
+  .ral-info { font-size: 1.3rem; }
+}
+/* rychloměr: budík s ručičkou (0–200 km/h), po obvodu otáčky, dole rychlost číslem, v rohu zařazený stupeň */
+.ral-budik { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 18px); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); width: 200px; height: 200px; }
+.ral-budik svg { display: block; width: 100%; height: 100%; filter: drop-shadow(4px 4px 0 rgba(0, 0, 0, .35)); }
+.ral-b-kruh { fill: rgba(29, 38, 56, .94); stroke: var(--edge); stroke-width: 4; }
+.ral-b-ot { fill: none; stroke: var(--grass); stroke-width: 6; } .ral-b-ot.cervene { stroke: var(--tile); }
+.ral-b-dilek { stroke: var(--ink); stroke-width: 2.5; } .ral-b-dilek.maly { stroke: var(--muted); stroke-width: 1.5; }
+.ral-b-cislo { fill: var(--ink); font: 700 15px var(--body); text-anchor: middle; dominant-baseline: central; }
+.ral-b-rucka { stroke: #ff6a4a; stroke-width: 4; stroke-linecap: round; } .ral-b-stred { fill: var(--ink); }
+.ral-budik b { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; font-size: 1.7rem; font-weight: 700; line-height: 1; }
+.ral-budik span { position: absolute; left: 0; right: 0; bottom: 11px; text-align: center; font-size: .68rem; color: var(--muted); }
+.ral-budik em { position: absolute; right: 0; bottom: 0; min-width: 1.6em; padding: 1px 4px; text-align: center; font-style: normal; font-weight: 700; font-size: 1.35rem; color: var(--lamp); background: var(--panel); border: 2px solid var(--edge); }
+.ral-svetla { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); display: flex; gap: 14px; padding: 12px 18px; background: #14171f; border: 3px solid #05060a; box-shadow: 6px 6px 0 rgba(0, 0, 0, .4); }
+.ral-svetla::after { content: 'Nejezděte moc mimo trať.'; position: absolute; left: 50%; top: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; padding: 4px 12px;
+  background: var(--panel); border: 2px solid var(--lamp); color: var(--ink); font-weight: 700; font-size: 1.05rem; }   /* pokyn pod semaforem při startu */
+.ral-svetla i { width: 34px; height: 34px; background: #3a1512; box-shadow: inset 0 0 0 3px #05060a; }
+.ral-svetla i.on { background: #ff3b2a; box-shadow: inset 0 0 0 3px #05060a, 0 0 18px #ff3b2a; }
+.ral-svetla.jed { background: #1f7a35; border-color: #0c3817; } .ral-svetla.jed b { font-size: 1.8rem; font-weight: 700; color: #fff; padding: 0 12px; }
+.ral-vlevo { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 14px); top: calc(env(safe-area-inset-top, 0px) + 10px); display: flex; gap: 8px; }
+.ral-vlevo .px-btn { pointer-events: auto; min-height: 32px; padding: 2px 12px; }
+.ral-konec { color: #fff; background: var(--tile); border-color: #8a3a22; }
+.ral-vlevo .px-btn.vyp { color: var(--muted); text-decoration: line-through; }
+/* Na trať bliká, když je ho potřeba (mimo trať, zaseknutý vůz) */
+.ral-vlevo .px-btn.blika { opacity: 1 !important; color: #fff; border-color: #fff; background: var(--tile); animation: ral-blik .7s steps(1) infinite; }
+@keyframes ral-blik { 50% { background: var(--panel); } }
+@media (prefers-reduced-motion: reduce) { .ral-vlevo .px-btn.blika { animation: none; } }
+/* při jízdě se na stránce nic neoznačuje: dlouhý dotyk by na iPhonu otevřel lupu pro výběr textu */
+body.ral-jede, body.ral-jede * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ral-pad { display: none; }
+body.ral-jede .mbar, body.ral-jede .follow, body.ral-jede .panel, body.ral-jede .fold, body.ral-jede .qbar, body.ral-jede .akt, body.ral-jede .akt-ico, body.ral-jede #geo, body.ral-jede .izomapa-slot-tabs, body.ral-jede .tabs, body.ral-jede .minimap, body.ral-jede .controls, body.ral-jede #card { display: none !important; }
+
+/* lišta stavby trati a výběru místa volné jízdy: na počítači jeden řádek přes šířku, na mobilu se zalomí */
+.ral-editor { position: fixed; z-index: 6; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); box-sizing: border-box; padding: 8px 14px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; text-align: center;
+  background: var(--panel); color: var(--ink); border: 2px solid var(--lamp); box-shadow: 4px 4px 0 rgba(0, 0, 0, .35); font-family: var(--body); }
+.ral-editor[hidden] { display: none; }
+.ral-editor b { font-family: var(--display); font-weight: 500; color: var(--lamp); }
+.ral-ed-text { max-width: 46em; }
+.ral-editor-akce { display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: center; align-items: center; }
+.ral-editor label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; white-space: nowrap; cursor: pointer; }
+.ral-editor input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--lamp); }
+.ral-editor select { background: var(--panel-2); color: var(--ink); border: 2px solid var(--edge); font: inherit; padding: 2px 4px; }
+.ral-editor select:disabled { opacity: .45; }
+.ral-misto [data-s], .ral-editor [data-n] { display: none; }
+.ral-nahled [data-n] { display: inline-flex; }   /* náhled trati (mobil): jen Na start a Zpět na výběr */
+.ral-nap { max-width: 520px; }
+
+/* dotykové ovládání: řízení vlevo, pedály vpravo */
+@media (pointer: coarse), (max-width: 640px) {
+  .ral-pad { display: block; position: absolute; inset: auto 0 0 0; height: 190px; pointer-events: auto; touch-action: none; }   /* celý pás dotyky pohltí (rallye.js), mapa pod ním na ně nereaguje */
+  .ral-pad .px-btn { position: absolute; pointer-events: auto; touch-action: none; width: 74px; height: 66px; padding: 0; font-family: var(--display); font-size: 1rem; background: rgba(29, 38, 56, .6); border-color: rgba(58, 71, 98, .85); box-shadow: none; }
+  .ral-pad .px-btn.on { background: var(--tile); color: #fff; }
+  .ral-p-vlevo { left: calc(env(safe-area-inset-left, 0px) + 10px); bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); width: 84px !important; height: 78px !important; font-size: 1.7rem !important; }   /* zatáčení větší než pedály */
+  .ral-p-vpravo { left: calc(env(safe-area-inset-left, 0px) + 100px); bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); width: 84px !important; height: 78px !important; font-size: 1.7rem !important; }
+  .ral-p-plyn { right: calc(env(safe-area-inset-right, 0px) + 12px); bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); height: 96px !important; }
+  .ral-p-brzda { right: calc(env(safe-area-inset-right, 0px) + 94px); bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); }
+  .ral-p-rucni { right: calc(env(safe-area-inset-right, 0px) + 94px); bottom: calc(env(safe-area-inset-bottom, 0px) + 100px); height: 48px !important; font-size: .85rem !important; }
+  .ral-budik { right: calc(env(safe-area-inset-right, 0px) + 8px); top: calc(env(safe-area-inset-top, 0px) + 8px); bottom: auto; width: 112px; height: 112px; }   /* rychloměr nahoru vpravo: dole jsou pedály */
+  .ral-budik b { font-size: 1.05rem; bottom: 9px; } .ral-budik span { display: none; } .ral-budik em { font-size: 1rem; } .ral-b-cislo { font-size: 18px; }
+  .ral-cas b { font-size: 1.3rem; } .ral-rozpis { min-height: 38px; } .ral-zat b, .ral-zat i { font-size: 1.15rem; }
+  .ral-nahore { top: calc(env(safe-area-inset-top, 0px) + 64px); }
+  /* Na trať (+5 s) stranou od ostatních tlačítek, ať ho nikdo nezmáčkne omylem: nenápadně u levého okraje, 44 px nad šipkou vlevo
+     (v půli výšky zakrývalo vůz při rychlé jízdě doprava). z-index: leží v pásu ovládání, který by jinak dotyk pohltil */
+  .ral-vlevo [data-h="reset"] { position: fixed; z-index: 1; left: 0; top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 148px); min-height: 40px; padding: 2px 10px 2px 8px; border-left: 0; font-size: .8rem; opacity: .6; box-shadow: none; }
+}
+
+/* telefon na šířku (nízká obrazovka, dotyk): přístroje nahoru mezi tlačítka a rychloměr, okno s tratěmi širší a s tlačítky hned pod tratěmi */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  /* nízká obrazovka: čas malý úplně nahoře, pod ním jen tenký průběh; rozpis zatáček se neukazuje (zakrýval silnici před vozem) */
+  .ral-nahore { top: calc(env(safe-area-inset-top, 0px) + 2px); width: 190px; gap: 2px; }
+  .ral-cas { padding: 0 8px; gap: 8px; border-width: 1px; box-shadow: none; background: rgba(29, 38, 56, .8); } .ral-cas b { font-size: .95rem; } .ral-cas span { font-size: .75rem; } .ral-cas [data-h="odstup"] { font-size: .85rem; min-width: 2.6em; }
+  .ral-prubeh { height: 3px; border-width: 1px; } .ral-prubeh u { top: -2px; height: 7px; width: 3px; }
+  .ral-rozpis { display: none; }
+  .ral-info { font-size: .9rem; }
+  .ral-svetla { top: 34%; padding: 8px 14px; } .ral-svetla i { width: 26px; height: 26px; } .ral-svetla::after { font-size: .95rem; }
+  .ral-vlevo [data-h="reset"] { bottom: calc(env(safe-area-inset-bottom, 0px) + 140px); }
+  .ral-pad { height: 130px; }
+  dialog.ral-dlg { max-width: none; width: min(720px, calc(100% - 24px)); }
+  .ral-dlg[open] { display: flex; flex-direction: column; }      /* pořadí: tratě, tlačítka, teprve pak popis a tabulka (Na start je vidět bez posouvání) */
+  .ral-dlg > * { order: 6; flex: none; } .ral-dlg > h2 { order: 0; margin: 0 0 6px; } .ral-dlg > .ral-vysl { order: 1; } .ral-dlg > .ral-zapis { order: 2; }
+  .ral-dlg > .ral-trate { order: 3; grid-template-columns: repeat(4, 1fr); margin: 4px 0 6px; } .ral-dlg > .ral-akce { order: 4; margin: 4px 0 8px !important; } .ral-dlg > .ral-detail { order: 5; }
+  .ral-editor { padding: 4px 10px; gap: 4px 12px; } .ral-editor .px-btn { min-height: 34px; }
+}
