@@ -202,12 +202,27 @@ test('kontroly vlastní trati: mezičas v každém kliknutém bodě, ne u startu
 });
 
 test('odstup od soupeře: rozdíl času ve stejném místě trati, na startu a za místem, kam soupeř nedojel, nic', () => {
-  const Tr = T.udelejTrat([[0, 0], [1000, 0]], 1), stopa = Array.from({ length: 301 }, (_, i) => [i * 2, 0.5, 0]);   // soupeř jede 20 m/s, po 30 s stojí na 600 m
+  const Tr = T.udelejTrat([[0, 0], [1000, 0]], 1), stopa = Array.from({ length: 300 }, (_, i) => [(i + 1) * 2, 0.5, 0]);   // soupeř jede 20 m/s, po 30 s stojí na 600 m; první vzorek stopy je z času 0,1 s
   const D = T.postup(Tr, stopa);
-  assert.ok(Math.abs(D[100] - 200) < 0.01 && D[300] <= 600.01);
+  assert.ok(Math.abs(D[99] - 200) < 0.01 && D[299] <= 600.01);
   const [za, j] = T.odstup(D, 200, 12, 0); assert.ok(Math.abs(za - 2) < 0.02, `hráč je na 200 m ve 12. vteřině, soupeř tam byl v 10.: ${za}`);
   assert.ok(Math.abs(T.odstup(D, 401, 18.05, j)[0] + 2) < 0.02, 'hráč vede o dvě vteřiny');
   assert.deepEqual([T.odstup(D, 10, 3, 0)[0], T.odstup(D, 700, 40, 0)[0]], [null, null]);
+});
+test('stopa soupeře: vyhlazení srovná rychlost mezi vzorky (záznam s nepřesným časem vzorků cukal), dráhu a stání nemění', () => {
+  // jízda po čtvrtkruhu o poloměru 200 m stálou rychlostí 40 m/s, vzorky po 0,1 s zpožděné o 0–40 ms jako ve starých záznamech
+  const R = 200, V = 40, st = [];
+  for (let i = 0; i < 70; i++) { const t = (i + 1) / 10 + ((i * 7919) % 41) / 1000, a = V * t / R; st.push([R * Math.sin(a), R - R * Math.cos(a), a]); }
+  for (let i = 0; i < 20; i++) st.push([...st[69]]);                       // 2 s stojí (návrat na trať)
+  const rych = (s) => s.slice(1, 60).map((p, i) => Math.hypot(p[0] - s[i][0], p[1] - s[i][1]) * 10), rozptyl = (r) => Math.max(...r.slice(6)) - Math.min(...r.slice(6));
+  const h = T.hladka(st);
+  assert.equal(h.length, st.length);
+  assert.ok(rozptyl(rych(st)) > 12, `syrová stopa kolísá o ${rozptyl(rych(st)).toFixed(1)} m/s`);
+  assert.ok(rozptyl(rych(h)) < 3, `vyhlazená stopa kolísá o ${rozptyl(rych(h)).toFixed(1)} m/s`);
+  for (const p of h.slice(0, 66)) assert.ok(Math.abs(Math.hypot(p[0], p[1] - R) - R) < 0.05, 'vyhlazený bod leží na původní dráze (zatáčka se neřeže)');
+  assert.ok(Math.hypot(h[40][0] - R * Math.sin(V * 4.12 / R), h[40][1] - R + R * Math.cos(V * 4.12 / R)) < 0.5, 'vyhlazení stopu v čase neposouvá');
+  assert.deepEqual(h[85].map((v) => +v.toFixed(3)), st[85].map((v) => +v.toFixed(3)), 'stojící vůz stojí na místě');
+  assert.equal(T.hladka(st.slice(0, 2)).length, 2);
 });
 test('automatický jezdec projede ovál a na šotolině je pomalejší', () => {
   const w = []; for (let x = 0; x <= 300; x += 5) w.push([x, 0]);

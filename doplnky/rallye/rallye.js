@@ -18,7 +18,7 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const cti = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } };
   const pis = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-  const mobil = () => matchMedia('(max-width: 640px), (pointer: coarse)').matches;
+  const MQ = matchMedia('(max-width: 640px), (pointer: coarse)'), mobil = () => MQ.matches;   // ptá se několikrát za snímek: dotaz se zakládá jednou
   let uklid = [];
   const stopaCisla = (stopa) => stopa.flatMap((p) => [Math.round(p[0] * 10), Math.round(p[1] * 10), Math.round(p[2] * 100)]);   // stopa jízdy jako celá čísla (úložiště, server)
   const stopaZCisel = (c) => { const s = []; for (let i = 0; i + 2 < c.length; i += 3) s.push([c[i] / 10, c[i + 1] / 10, c[i + 2] / 100]); return s; };
@@ -49,7 +49,10 @@
         if (x < M[0] + 12 || x > M[2] - 12 || y < M[1] + 12 || y > M[3] - 12) return true;
         const a = G.auto; if (a && a.z !== null && a.z - gz(x, y) > 2.5) return false;   // na mostě: domy pod ním nevadí
         if (T.povrchV(S, x, y)[0]) return false;                  // na silnici je volno (průjezdy pod domy, úzké uličky starého města)
-        return api.budova(x, y) > 1 || !!api.strom(x, y, 0.4);
+        if (api.budova(x, y) > 1) return true;
+        // připravená trať se společnou tabulkou: kmeny nepřekáží. Stromy se mění s každým novým renderem mapy (třeba nové stromy z ortofota)
+        // a stopa rekordu by vedla skrz ně, tabulka časů by pak přestala být spravedlivá. Jinde (volná jízda, vlastní tratě) překáží dál.
+        return !(a && G.trat && SPOLECNE.has(G.trat.id)) && !!api.strom(x, y, 0.4);
       }
       const vRybniku = (x, y) => { const [ix, iy] = toImg(x, y, gz(x, y)); for (const [P, x0, y0, x1, y1] of rybniky) { if (ix < x0 || ix > x1 || iy < y0 || iy > y1) continue; let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > iy) !== (P[j][1] > iy) && ix < (P[j][0] - P[i][0]) * (iy - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; if (c) return true; } return false; };
       const skryty = (x, y, z) => api.zakryto(x, y, z) === 2;    // bod je z pohledu mapy za domem nebo mostem (háček jádra: 0 vidět, 1 za stromem, 2 za domem)
@@ -142,7 +145,7 @@
           <p><b>Brány</b> nejsou povinné průjezdy, jen měří mezičas. Stačí jet po trati a mezičasy se zapíšou samy.</p>
           <p class="ral-rucka"><b>Ruční brzda je to nejlepší na celé hře.</b> Před ostrou zatáčkou zatočte a podržte mezerník (na mobilu tlačítko „ruční“): zadek ujede a vůz se kolem zatáčky stočí. Pusťte ji a vůz se sám srovná. Jízda na ručku je fakt super zábava.</p>
           <p><b>Řízení:</b> vůz jede tam, kam míří, a řadí sám. Brzdy berou hned, stačí brzdit těsně před zatáčkou. V rychlosti vůz zatáčí míň. Na šotolině, mokru a sněhu klouže a tráva ho hodně zpomalí.</p>
-          <p><b>Pozor na domy a stromy.</b> Náraz vás hodně zdrží. Koupel v rybníku stojí 5 vteřin.</p>
+          <p><b>Pozor na domy.</b> Náraz vás hodně zdrží. Ve volné jízdě a na vlastní trati vás zastaví i stromy. Koupel v rybníku stojí 5 vteřin.</p>
           <p><b>Rozpis nahoře</b> hlásí dvě nejbližší zatáčky jako spolujezdec. Šipka ukazuje, kam se trať na obrazovce stočí. Číslo říká, jak je zatáčka ostrá: 1 je nejostřejší, 6 se dá jet naplno. Za ním je vzdálenost. Vracák je otočka skoro do protisměru.</p>
           <p><b>Soupeř:</b> průsvitný vůz na trati je vaše nejlepší jízda, nebo nejrychlejší jízda ze společné tabulky, když ji mapa má. Dokud žádná není, jede automat. Číslo vedle času říká, o kolik vteřin jste za ním (červeně) nebo před ním (zeleně).</p>
           <p data-r="oTabulce"><b>Tabulka:</b> po dojetí připravené trati se můžete jménem zapsat do společné TOP 10. Připravené tratě se jezdí vždy jako na suchu, ať je na mapě déšť nebo sníh. Časy jsou tak pro všechny srovnatelné.</p>
@@ -322,6 +325,7 @@
         konecStavby(); vlastni = d; vybrana = d; otevri();
       });
       async function zOdkazu(kod) {                               // #rallye=<kód>: body z odkazu, cesta po silnicích se spočítá znovu
+        const p = TRATE.find((d) => d.id.replace(/-\d+$/, '') === kod); if (p) { vybrana = p; return true; }   // připravená trať jménem (#rallye=<id> nebo ?trat=<id>); číslo verze v id se mění
         const t = T.dekod(kod); if (!t) return false;
         const kola = t.okruh ? t.kola : 1, k = T.kod(t.body, kola, t.okruh);      // víc kol jen na okruhu
         const d = await pripravTrat({ id: 'v-' + T.otisk(k), nazev: 'Sdílená trať', popis: 'Trať z odkazu.', kola, okruh: t.okruh, body: t.body, kod: k });
@@ -335,16 +339,19 @@
       });
 
       // ---------- jízda ----------
+      // rozměry okna jen při změně: čtení innerWidth uprostřed snímku nutí prohlížeč hned přepočítat styly celé stránky (na slabém telefonu ~4 ms)
+      let okno = [innerWidth, innerHeight]; const zmenaOkna = () => { okno = [innerWidth, innerHeight]; }; addEventListener('resize', zmenaOkna);
       const CV = document.createElement('canvas'); CV.width = CV.height = A.VEL; const CG = CV.getContext('2d', { willReadFrequently: true });
       const CD = document.createElement('canvas'); CD.width = CD.height = A.VEL; const DG = CD.getContext('2d', { willReadFrequently: true });
       const vrstvy = {};                                          // uzavřená trať: bez dopravy, chodců a označování budov, po jízdě zpět
       function uzavri(on) {
         api.setClickCapture(on);                                   // při jízdě se budovy pod myší nezvýrazňují a kliknutí do mapy neotvírá jejich kartu
-        for (const id of ['l-traffic', 'l-people']) { const c = document.getElementById(id); if (!c) continue;
+        for (const id of ['l-traffic', 'l-people', 'l-labels']) {     // doprava, chodci a popisky (místa, ulice): při jízdě je nikdo nečte a stojí výkon
+          const c = document.getElementById(id); if (!c) continue;
           if (on && vrstvy[id] === undefined) { vrstvy[id] = c.checked; if (c.checked) { c.checked = false; c.dispatchEvent(new Event('change')); } }
           else if (!on && vrstvy[id] !== undefined) { if (c.checked !== vrstvy[id]) { c.checked = vrstvy[id]; c.dispatchEvent(new Event('change')); } delete vrstvy[id]; } }
       }
-      function naMisto(x, y, hd, z) { const a = F.novy(x, y, hd); G.auto = a; PL.nastav(z); a.z = zem(x, y); a.zg = a.z; G.lx = G.ly = 0; G.cv = 0; return a; }
+      function naMisto(x, y, hd, z) { const a = F.novy(x, y, hd); G.auto = a; PL.nastav(z); a.z = zem(x, y); a.zg = a.z; G.lx = G.ly = 0; G.cv = 0; G.zp = null; return a; }   // zp: poloha v minulém snímku pro záznam stopy (po přemístění žádná)
       async function start(volno, misto) {                          // misto { x, y, hd }: kde začíná volná jízda
         const d = vybrana; if (!volno && !(d && d.Tr)) return;
         Zv.start();                                                // hned v kliknutí nebo stisku klávesy, jinak prohlížeč zvuk nepovolí
@@ -359,7 +366,8 @@
           G.au = automat(d); const vl = nactiDucha(d.id), rek = d.top && d.top.duch;
           G.duch = (rek && (!vl || rek.t < vl.t) ? await stahniDucha(d) : null) || vl || G.au;
           G.nejMezi = G.duch && G.duch.mezi && G.duch.mezi.length === G.Tr.mezi.length ? G.duch.mezi : null;
-          G.dSs = G.duch ? T.postup(G.Tr, G.duch.stopa) : null;
+          G.dSt = G.duch ? T.hladka(G.duch.stopa) : null;          // vyhlazená stopa: kreslení přízraku i odstup (starší záznamy mají vzorky v nepřesných časech)
+          G.dSs = G.dSt ? T.postup(G.Tr, G.dSt) : null;
         }
         naMisto(p.x, p.y, p.hd, G.Tr ? zTrati(G.Tr, 1) : undefined); PLD.nastav(G.Tr ? zTrati(G.Tr, 1) : undefined); G.posledni = null;
         Object.assign(G, { rezim: volno ? 'volno' : 'odpocet', t: 0, s: 0, cd: 4.2, sp: [], narazu: 0, zaznam: [], zt: 0, mimoT: 0, protiT: 0, stojiT: 0, nacteno: 0, last: performance.now(), hlaska: '', hlaskaT: 0, trest: 0, cdN: -1, svetlaT: 0, rI: 0, rKlic: '', dJ: 0 });
@@ -466,7 +474,11 @@
           G.stojiT = rych < 1 && K.plyn ? G.stojiT + dt : 0;        // opřený o strom nebo zeď
           if (G.mimoT > MIMO) hlaska(`Mimo trať, postup se nepočítá. Vraťte se ke značce, nebo ${mobil() ? 'ťukněte na Na trať' : 'R'} (+5 s)`, 0.4);   // na mobilu klávesa R není
           else if (G.protiT > 1.2) hlaska('Protisměr!', 0.4); else if (G.stojiT > 2) hlaska(`Vůz stojí? Couvněte, nebo ${mobil() ? 'ťukněte na Na trať' : 'R = zpět na trať'} (+5 s)`, 0.4);
-          G.zt += dt; if (G.zt >= 0.1 && G.zaznam.length < 9000) { G.zt -= 0.1; G.zaznam.push([a.x, a.y, a.hd]); }
+          // záznam stopy po 0,1 s: poloha přesně v čase vzorku (mezi minulým a tímhle snímkem), ne až v tomhle snímku. Jinak je každý vzorek
+          // o 0–50 ms pozdě a přízrak z takové stopy cuká (rychlost mezi vzorky kolísala o desítky procent)
+          G.zt += dt;
+          if (G.zt >= 0.1 && G.zaznam.length < 9000) { G.zt -= 0.1; const z = G.zp, f = z && dt > 0 ? Math.min(1, G.zt / dt) : 0; let dh = z ? a.hd - z[2] : 0; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); G.zaznam.push(f ? [a.x - (a.x - z[0]) * f, a.y - (a.y - z[1]) * f, a.hd - dh * f] : [a.x, a.y, a.hd]); }
+          G.zp = [a.x, a.y, a.hd];
           while (G.sp.length < Tr.mezi.length && G.s >= Tr.mezi[G.sp.length]) {
             const k = G.sp.length; G.sp.push(G.t); Zv.pip(660, 90); Zv.pip(990, 110, 0.1);
             const ref = G.nejMezi && G.nejMezi[k], d = ref ? G.t - ref : null;
@@ -478,23 +490,32 @@
         G.cv += (rych - G.cv) * Math.min(1, dt * 1.4); G.lx += (vx * 0.7 - G.lx) * Math.min(1, dt * 2.2); G.ly += (vy * 0.7 - G.ly) * Math.min(1, dt * 2.2);
         G.otres = Math.max(0, G.otres - dt * 3);
         const [ix, iy] = toImg(a.x + G.lx, a.y + G.ly, a.z), ot = G.otres * 6 / cam.mpp * 0.2, m = mobil();
-        api.panTo(ix + (Math.random() - 0.5) * ot, iy + (Math.random() - 0.5) * ot, cam.w * cam.mpp / ((m ? 33 : 100) + G.cv * (m ? 0.7 : 1.3)), false);   // šířka záběru v metrech: na počítači v klidu 100 m, v plné rychlosti 160 m; na mobilu 33 až 68 m, jinak je vůz moc malý
-        pristroje(a, rych);
+        // šířka záběru v metrech: na počítači v klidu 100 m, v plné rychlosti 160 m. Na mobilu 33 až 68 m (na šířku 45 až 80 m) přes kratší stranu displeje
+        // (při širším záběru je vůz moc malý): telefon na šířku tak vidí stejně daleko nahoru a dolů jako telefon na výšku do stran
+        const lezi = okno[0] > okno[1];                    // telefon na šířku: o třetinu dál, s 33 m na výšku se v pomalé jízdě špatně řídilo
+        const zaber = m ? ((lezi ? 45 : 33) + G.cv * 0.7) * okno[0] / Math.min(okno[0], okno[1]) : 100 + G.cv * 1.3;
+        api.panTo(ix + (Math.random() - 0.5) * ot, iy + (Math.random() - 0.5) * ot, cam.w * cam.mpp / zaber, false);
+        pristroje(a, rych, dt);
       }
-      function pristroje(a, rych) {
+      function pristroje(a, rych, dt) {
         txt(H.kmh, String(Math.round(rych * 3.6))); txt(H.st, a.st < 0 ? 'R' : rych < 0.3 && G.rezim !== 'jizda' && G.rezim !== 'volno' ? 'N' : String(a.st || 1));
         const ot = Math.round(270 * Math.max(0.04, Math.min(1, a.n))), uhel = Math.round((-135 + 270 * Math.min(1, rych * 3.6 / 200)) * 2) / 2;
         if (ot !== G.bOt) { G.bOt = ot; H.ot.setAttribute('stroke-dasharray', `${ot} 360`); H.ot.classList.toggle('cervene', a.n > 0.9); }
         if (uhel !== G.bUhel) { G.bUhel = uhel; H.rucka.setAttribute('transform', `rotate(${uhel} 100 100)`); }
         H.info.classList.toggle('varuj', G.rezim === 'jizda' && G.mimoT > MIMO);
         H.reset.classList.toggle('blika', G.rezim === 'jizda' && (G.mimoT > MIMO || G.stojiT > 2));   // tlačítko Na trať bliká, když je ho potřeba (mimo trať, zaseknutý vůz)
-        if (G.hlaskaT > 0) { G.hlaskaT -= 1 / 60; txt(H.info, G.hlaska); } else if (G.rezim !== 'volno') txt(H.info, ''); else txt(H.info, 'Volná jízda · ' + (a.povrch.snih ? 'sníh' : a.povrch.typ === 'sotolina' ? 'šotolina' : a.povrch.typ === 'trava' ? 'tráva' : a.povrch.typ === 'dlazba' ? 'dlažba' : 'asfalt'));
+        if (G.hlaskaT > 0) { G.hlaskaT -= dt; txt(H.info, G.hlaska); } else if (G.rezim !== 'volno') txt(H.info, ''); else txt(H.info, 'Volná jízda · ' + (a.povrch.snih ? 'sníh' : a.povrch.typ === 'sotolina' ? 'šotolina' : a.povrch.typ === 'trava' ? 'tráva' : a.povrch.typ === 'dlazba' ? 'dlažba' : 'asfalt'));
         if (!G.Tr) return;
-        txt(H.cas, cas(G.t)); H.prubeh.style.transform = `scaleX(${(G.s / G.Tr.L).toFixed(4)})`;
+        // přístroje se přepisují jen při změně: čas 20× za vteřinu, průběh po tisícinách trati (každý zápis je pro prohlížeč nové rozvržení a kreslení)
+        const c20 = Math.floor(G.t * 20), pr = (G.s / G.Tr.L).toFixed(3);
+        if (c20 !== G.bCas) { G.bCas = c20; txt(H.cas, cas(G.t)); }
+        if (pr !== G.bPr) { G.bPr = pr; H.prubeh.style.transform = `scaleX(${pr})`; }
         if (G.duch && G.dSs) {                                    // soupeř: značka v průběhu trati a odstup v místě, kde hráč právě je
-          H.duch.style.left = `${(100 * Math.min(1, G.dSs[Math.min(G.dSs.length - 1, Math.floor(G.t * 10))] / G.Tr.L)).toFixed(2)}%`; H.duch.hidden = false;
+          const du = `${(100 * Math.min(1, G.dSs[Math.min(G.dSs.length - 1, Math.max(0, Math.floor(G.t * 10) - 1))] / G.Tr.L)).toFixed(1)}%`;
+          if (du !== G.bDu) { G.bDu = du; H.duch.style.left = du; } H.duch.hidden = false;
           const [o, j] = G.rezim === 'jizda' ? T.odstup(G.dSs, G.s, G.t, G.dJ) : [null, G.dJ]; G.dJ = j;
-          H.odstup.className = o === null ? '' : o > 0 ? 'plus' : 'minus'; txt(H.odstup, o === null ? '' : `${o > 0 ? '+' : '−'}${Math.abs(o).toFixed(1).replace('.', ',')}`);
+          const tr = o === null ? '' : o > 0 ? 'plus' : 'minus'; if (H.odstup.className !== tr) H.odstup.className = tr;
+          txt(H.odstup, o === null ? '' : `${o > 0 ? '+' : '−'}${Math.abs(o).toFixed(1).replace('.', ',')}`);
         } else { H.duch.hidden = true; txt(H.odstup, ''); }
         // rozpis: nejbližší dvě zatáčky před vozem; posledních 300 m místo druhé zatáčky vzdálenost do cíle
         const R_ = G.Tr.rozpis; let i = G.rI || 0; while (i < R_.length && R_[i].s1 < G.s) i++; G.rI = i;
@@ -522,7 +543,10 @@
       // ---------- kreslení do mapy ----------
       function vuz(ctx, v, q, duch) {                             // q: { x, y, z, hd, d, roll, pitch, brzdi }
         const g = duch ? DG : CG, c = duch ? CD : CV;
-        A.kresli(g, cam, { hd: q.hd, d: q.d || 0, roll: q.roll || 0, pitch: q.pitch || 0, brzdi: q.brzdi, noc: v.night > 0.45, barvy: duch ? A.DUCH : null });
+        // kresba vozu bod po bodu je drahá: nová jen když se vůz znatelně pootočil nebo naklonil (krok 1,4° dělá na přídi méně než jeden bod kresby)
+        const o = { hd: Math.round(q.hd * 40) / 40, d: Math.round((q.d || 0) * 20) / 20, roll: Math.round((q.roll || 0) * 50) / 50, pitch: Math.round((q.pitch || 0) * 50) / 50, brzdi: !!q.brzdi, noc: v.night > 0.45 };
+        const klic = `${o.hd}|${o.d}|${o.roll}|${o.pitch}|${o.brzdi}|${o.noc}`;
+        if (g.klic !== klic) { g.klic = klic; A.kresli(g, cam, { ...o, barvy: duch ? A.DUCH : null }); }
         const b = toImg(q.x, q.y, q.z), k = 1 / (A.PXM * cam.mpp), ix = b[0] - A.CX * k, iy = b[1] - A.CY * k, iw = A.VEL * k;
         if (duch) { ctx.globalAlpha = 0.5; api.drawBehind(c, ix, iy, iw, iw, q.x, q.y, q.z, v); ctx.globalAlpha = 1; return; }
         ctx.globalAlpha = G.zakr === 1 ? 0.85 : 0.3; ctx.drawImage(c, Math.round(v.ox + ix * v.sx), Math.round(v.oy + iy * v.sx), Math.round(iw * v.sx), Math.round(iw * v.sx)); ctx.globalAlpha = 1;   // za domem prosvítá, za stromy je vidět skoro celý (jede po silnici nakreslené přes koruny)
@@ -539,6 +563,10 @@
         const skr = (i) => { if (ted - Tr.skrT[i] > 700) { Tr.skrT[i] = ted + (i % 9) * 35; const w = Tr.w[i]; Tr.skr[i] = api.zakryto(w[0], w[1], Tr.zs[i] + 0.3); } return Tr.skr[i]; };
         let i0 = 0; while (i0 < n - 2 && Tr.len[i0 + 1] < od) i0++;
         let i1 = i0 + 1; while (i1 < n - 1 && Tr.len[i1] <= po) i1++;
+        // jen co je v záběru (a 30 m za okrajem kvůli mezerám mezi korunami): silnice za vozem zůstane, dokud neodjede z obrazu, a mimo obraz se nic nezjišťuje
+        const kraj = 30 * m, vid = (i) => { const p = Tr.im[i], x = ox + p[0] * sx, y = oy + p[1] * sx; return x > -kraj && x < v.cw + kraj && y > -kraj && y < v.ch + kraj; };
+        while (i0 < i1 - 1 && !vid(i0)) i0++;
+        while (i1 > i0 + 1 && !vid(i1)) i1--;
         for (let i = i0; i <= i1; i++) skr(i);
         // mezera mezi korunami (do 25 m na obě strany jsou stromy) se bere jako za stromy, ať plocha silnice není rozsekaná
         const K = Tr.skr, D = new Uint8Array(i1 - i0 + 1), druh = (i) => D[i - i0];
@@ -603,7 +631,7 @@
           return;
         }
         const { sx, ox, oy } = v, m = sx / cam.mpp, Scr = (x, y, z) => { const p = toImg(x, y, z); return [ox + p[0] * sx, oy + p[1] * sx]; };
-        if (G.Tr) kresliTrat(ctx, v, G.Tr, G.s - 30, G.s + 300);
+        if (G.Tr) kresliTrat(ctx, v, G.Tr, G.s - 200, G.s + 300);
         if (G.Tr && G.rezim === 'jizda' && G.mimoT > MIMO) {      // mimo trať: blikající značka v místě, kde se postup zastavil, a čára k ní od vozu
           const q = T.bod(G.Tr, G.s), Z = Scr(q.x, q.y, zTrati(G.Tr, G.s) + 0.3), V = Scr(a.x, a.y, a.z + 0.3), r = (2.2 + 0.9 * Math.sin(v.now / 140)) * m;
           ctx.lineCap = 'butt'; ctx.setLineDash([1.6 * m, 1.6 * m]); ctx.lineWidth = Math.max(2, 0.4 * m); ctx.strokeStyle = 'rgba(255,106,74,.85)'; ctx.beginPath(); ctx.moveTo(...V); ctx.lineTo(...Z); ctx.stroke(); ctx.setLineDash([]);
@@ -613,8 +641,8 @@
         ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, 0.26 * A.K * m);
         const x0 = -ox / sx, y0 = -oy / sx, x1 = (v.cw - ox) / sx, y1 = (v.ch - oy) / sx;
         for (const st of G.stopy) { if (st.p.length < 4 || st.bb[0] > x1 || st.bb[2] < x0 || st.bb[1] > y1 || st.bb[3] < y0) continue; ctx.strokeStyle = st.b; ctx.beginPath(); for (let i = 0; i < st.p.length; i += 2) { if (i) ctx.lineTo(ox + st.p[i] * sx, oy + st.p[i + 1] * sx); else ctx.moveTo(ox + st.p[i] * sx, oy + st.p[i + 1] * sx); } ctx.stroke(); }
-        // přízrak soupeře
-        if (G.duch && G.rezim === 'jizda') { const k = G.duch.stopa, f = G.t * 10, i = Math.floor(f); if (i < k.length - 1) { const p = k[i], q = k[i + 1], u = f - i; let dh = q[2] - p[2]; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); const x = p[0] + (q[0] - p[0]) * u, y = p[1] + (q[1] - p[1]) * u; if (Math.hypot(x - a.x, y - a.y) > 4) vuz(ctx, v, { x, y, z: PLD.zem(x, y), hd: p[2] + dh * u }, true); } }
+        // přízrak soupeře; první vzorek stopy je z času 0,1 s (start v ní není), do té doby stojí na startu pod vozem
+        if (G.duch && G.rezim === 'jizda') { const k = G.dSt, f = G.t * 10 - 1, i = Math.floor(f); if (i >= 0 && i < k.length - 1) { const p = k[i], q = k[i + 1], u = f - i; let dh = q[2] - p[2]; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); const x = p[0] + (q[0] - p[0]) * u, y = p[1] + (q[1] - p[1]) * u, z = PLD.zem(x, y), [gx, gy] = Scr(x, y, z), kraj = 6 * m; if (Math.hypot(x - a.x, y - a.y) > 4 && gx > -kraj && gx < v.cw + kraj && gy > -kraj && gy < v.ch + kraj) vuz(ctx, v, { x, y, z, hd: p[2] + dh * u }, true); } }   // mimo obraz se nekreslí
         // stín vozu (při skoku zůstane na zemi)
         const ch = Math.cos(a.hd), sh = Math.sin(a.hd), zg = Math.min(a.z, zem(a.x, a.y)), K = A.K;
         ctx.fillStyle = 'rgba(12,14,20,.3)'; ctx.beginPath();
@@ -667,10 +695,10 @@
         if (vybrana === P.d) detail(P.d);
       });
 
-      const m = /(?:^|[#-])rallye=([0-9a-z.]+)/i.exec(location.hash.split('@')[0]);
-      (m ? zOdkazu(m[1]) : Promise.resolve(false)).then(() => otevri());
+      const m = /(?:^|[#-])rallye=([0-9a-z.-]+)/i.exec(location.hash.split('@')[0]) || /^()([0-9a-z-]+)$/i.exec(new URLSearchParams(location.search).get('trat') || '');   // #rallye=<kód> nebo ?trat=<id připravené trati>
+      (m ? zOdkazu(m[1] || m[2]) : Promise.resolve(false)).then(() => otevri());
       globalThis.__rallye.hra = { G, S, B, ENV, ukazTrat, hotovaTrat, start, konec, vyber, otevri, TRATE, pripravTrat, zpetNaTrat, povrchXY, pevne, nactiTop };   // pro testy (tests/test_stranka.mjs) a ladění
-      uklid = [() => { if (G.auto) konec(false); }, () => document.removeEventListener('visibilitychange', skryto), () => removeEventListener('keydown', kdStavba, true), unFrame, unClick, () => { btn.remove(); dlg.remove(); hud.remove(); ed.remove(); nap.remove(); document.body.classList.remove('ral-stavi', 'ral-jede'); }];
+      uklid = [() => { if (G.auto) konec(false); }, () => document.removeEventListener('visibilitychange', skryto), () => removeEventListener('keydown', kdStavba, true), () => removeEventListener('resize', zmenaOkna), unFrame, unClick, () => { btn.remove(); dlg.remove(); hud.remove(); ed.remove(); nap.remove(); document.body.classList.remove('ral-stavi', 'ral-jede'); }];
     },
     onDestroy() { for (const f of uklid) try { f(); } catch {} uklid = []; },
   });

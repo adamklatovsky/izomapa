@@ -268,15 +268,32 @@
   }
   const otisk = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 
+  // stopa soupeře [[x, y, směr]…] po 0,1 s vyhlazená pro kreslení a odstup. Starší záznamy braly vzorek až ve snímku po uplynutí 0,1 s
+  // (o 0–50 ms pozdě), rychlost mezi sousedními vzorky rekordu tak skákala třeba 63 → 32 → 55 m/s a přízrak cukal. Hladí se jen postup
+  // po vlastní dráze (trojúhelníkové okno ±0,4 s), dráha zůstává: zatáčky se neřežou. Chyba při brzdění 15 m/s² je do 0,3 m.
+  function hladka(st) {
+    const n = st.length; if (n < 3) return st;
+    const s = [0]; for (let i = 1; i < n; i++) s.push(s[i - 1] + Math.hypot(st[i][0] - st[i - 1][0], st[i][1] - st[i - 1][1]));
+    const o = []; let j = 0;
+    for (let i = 0; i < n; i++) {
+      let S = 0; for (let k = -4; k <= 4; k++) S += s[Math.min(n - 1, Math.max(0, i + k))] * (5 - Math.abs(k)) / 25;
+      while (j < n - 2 && s[j + 1] < S) j++;
+      const p = st[j], q = st[j + 1], l = s[j + 1] - s[j];
+      if (!(l > 0)) { o.push([p[0], p[1], st[i][2]]); continue; }           // vůz stojí (otáčí se na místě, čeká po návratu na trať): směr z původního vzorku
+      const u = Math.min(1, Math.max(0, (S - s[j]) / l)); let dh = q[2] - p[2]; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+      o.push([p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + dh * u]);
+    }
+    return o;
+  }
   // soupeř (stopa jízdy po 0,1 s: [x, y, …]): kam na trati dojel v každé desetině vteřiny (metry od startu, neklesá)
   function postup(T, stopa) { const tr = { w: T.w, len: T.len }, o = new Float32Array(stopa.length); let s = 0; for (let i = 0; i < stopa.length; i++) { const q = proj(tr, stopa[i][0], stopa[i][1], s); if (q && q.s > s) s = q.s; o[i] = s; } return o; }
   // o kolik vteřin je hráč v místě s a čase t za soupeřem (záporné = vede); j = kde se hledalo minule (vrací se zpět). null, dokud to
-  // nejde říct: prvních 20 m (rozjezd) a za místem, kam soupeř nedojel
+  // nejde říct: prvních 20 m (rozjezd) a za místem, kam soupeř nedojel. Stopa nemá start: vzorek i je poloha v čase (i + 1) / 10 s.
   function odstup(D, s, t, j) {
     while (j < D.length - 1 && D[j] < s) j++;
     if (j < 1 || D[j] < s || s < 20) return [null, j];
-    return [t - (j - 1 + Math.max(0, Math.min(1, (s - D[j - 1]) / ((D[j] - D[j - 1]) || 1)))) / 10, j];
+    return [t - (j + Math.max(0, Math.min(1, (s - D[j - 1]) / ((D[j] - D[j - 1]) || 1)))) / 10, j];
   }
 
-  Object.assign(R, { trat: { TRIDA, novaSit, pridej, povrchV, vyskaV, plocha, prichyt, cesta, trasa, delka, udelejTrat, bod, proj, kontroly, postup, odstup, rozpis, kod, dekod, otisk } });
+  Object.assign(R, { trat: { TRIDA, novaSit, pridej, povrchV, vyskaV, plocha, prichyt, cesta, trasa, delka, udelejTrat, bod, proj, kontroly, hladka, postup, odstup, rozpis, kod, dekod, otisk } });
 })(globalThis.__rallye = globalThis.__rallye || {});

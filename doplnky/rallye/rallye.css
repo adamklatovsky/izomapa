@@ -123,3 +123,21 @@ body.ral-jede .mbar, body.ral-jede .follow, body.ral-jede .panel, body.ral-jede 
      (v půli výšky zakrývalo vůz při rychlé jízdě doprava). z-index: leží v pásu ovládání, který by jinak dotyk pohltil */
   .ral-vlevo [data-h="reset"] { position: fixed; z-index: 1; left: 0; top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 148px); min-height: 40px; padding: 2px 10px 2px 8px; border-left: 0; font-size: .8rem; opacity: .6; box-shadow: none; }
 }
+
+/* telefon na šířku (nízká obrazovka, dotyk): přístroje nahoru mezi tlačítka a rychloměr, okno s tratěmi širší a s tlačítky hned pod tratěmi */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  /* nízká obrazovka: čas malý úplně nahoře, pod ním jen tenký průběh; rozpis zatáček se neukazuje (zakrýval silnici před vozem) */
+  .ral-nahore { top: calc(env(safe-area-inset-top, 0px) + 2px); width: 190px; gap: 2px; }
+  .ral-cas { padding: 0 8px; gap: 8px; border-width: 1px; box-shadow: none; background: rgba(29, 38, 56, .8); } .ral-cas b { font-size: .95rem; } .ral-cas span { font-size: .75rem; } .ral-cas [data-h="odstup"] { font-size: .85rem; min-width: 2.6em; }
+  .ral-prubeh { height: 3px; border-width: 1px; } .ral-prubeh u { top: -2px; height: 7px; width: 3px; }
+  .ral-rozpis { display: none; }
+  .ral-info { font-size: .9rem; }
+  .ral-svetla { top: 34%; padding: 8px 14px; } .ral-svetla i { width: 26px; height: 26px; } .ral-svetla::after { font-size: .95rem; }
+  .ral-vlevo [data-h="reset"] { bottom: calc(env(safe-area-inset-bottom, 0px) + 140px); }
+  .ral-pad { height: 130px; }
+  dialog.ral-dlg { max-width: none; width: min(720px, calc(100% - 24px)); }
+  .ral-dlg[open] { display: flex; flex-direction: column; }      /* pořadí: tratě, tlačítka, teprve pak popis a tabulka (Na start je vidět bez posouvání) */
+  .ral-dlg > * { order: 6; flex: none; } .ral-dlg > h2 { order: 0; margin: 0 0 6px; } .ral-dlg > .ral-vysl { order: 1; } .ral-dlg > .ral-zapis { order: 2; }
+  .ral-dlg > .ral-trate { order: 3; grid-template-columns: repeat(4, 1fr); margin: 4px 0 6px; } .ral-dlg > .ral-akce { order: 4; margin: 4px 0 8px !important; } .ral-dlg > .ral-detail { order: 5; }
+  .ral-editor { padding: 4px 10px; gap: 4px 12px; } .ral-editor .px-btn { min-height: 34px; }
+}
