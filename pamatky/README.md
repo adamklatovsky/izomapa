@@ -53,22 +53,30 @@ pamatky/render_mapa.sh                                # 7. render čtverců se s
    nastaví ho `sestav.py --novy … --skupina "2. výběr"`).
    Stavby jsou rozdělené podle stavu (Ve frontě, Ke schválení, Chyba, Předělat, Chybí snímky, Čeká na render, V mapě,
    Nové, Přeskočené), Před/Po je posuvník (táhnout, šipky, mezerník). **Přidání a fronta:** nahoře zadáte adresu budovy
-   (`sestav.py --adresa`) nebo kandidáta a dashboard sám projde podklady → model (`claude -p`, role modelář, smí měnit
+   (`sestav.py --adresa`) nebo kandidáta a dashboard sám projde podklady → model (`claude -p` nebo `grok -p`, role modelář, smí měnit
    jen `pamatky/<slug>.js` a své podklady) → náhled → snímky; průběh a výpis běhu jsou v kartě. Fronta je po startu
    serveru pozastavená (model spotřebuje limit předplatného), **Spustit frontu** ji rozjede. Předělat s komentářem
    pošle stavbu do fronty znovu. **Z mapy:** v lokálním náhledu (`npm run nahled`) má karta budovy odkaz
    🏛 Přemodelovat: otevře dashboard a ten stavbu sám přidá (podle adresy, dům bez adresy podle id budovy,
    `sestav.py --oid`), nebo ji znovu zařadí do fronty; pozastavenou frontu nespustí. 🏛 Do památek jen předvyplní adresu.
    Souběžní modeláři: `IZO_MODELARU=2 npm run pamatky` (nejvýš 3).
+   V hlavičce dashboardu vyberete nástroj **Claude** nebo **Grok**. Výchozí je Claude.
    **Nastavení `claude -p`** (jednou): nainstalujte Claude Code (https://code.claude.com/docs/en/setup, např.
    `curl -fsSL https://claude.ai/install.sh | bash`, na Windows `irm https://claude.ai/install.ps1 | iex`), přihlaste se
    `claude auth login` (předplatné Pro/Max nebo API klíč) a ověřte `claude auth status`. Dashboard stav ukáže v nápovědě
    (**? Jak to funguje**) a varuje nahoře, když `claude` chybí nebo není přihlášený. Jiná cesta k programu:
-   `IZO_CLAUDE=/cesta/ke/claude npm run pamatky`. Model vybíráš v hlavičce dashboardu (výchozí = model nastavený v `claude`,
-   jinak Opus, Sonnet nebo Haiku; Sonnet šetří limit). Modelář běží s rolí `.claude/agents/modelar.md` jen s nastavením repa
+   `IZO_CLAUDE=/cesta/ke/claude npm run pamatky`. Model u Clauda: výchozí = model nastavený v `claude`,
+   jinak Opus, Sonnet nebo Haiku; Sonnet šetří limit. Modelář běží s rolí `.claude/agents/modelar.md` jen s nastavením repa
    (`--setting-sources project`, povolení z `~/.claude` nedědí) v režimu, který bez ptaní zamítne vše kromě čtení souborů repa
    (bez `.env` a `.dev.vars`; mimo repo nečte), zápisu `pamatky/<slug>.js` a vlastních podkladů, náhledu modelu a dohledání fotek;
-   necommituje, nenasazuje a neschvaluje. Náhled modelu se renderuje v prohlížeči, který zahodí požadavky mimo tento počítač (i WebSockety a vyskakovací okna) a nemá service workery ani WebRTC. Výpis každého běhu je v `podklady-soukrome/pamatky/<slug>/beh.log`.
+   necommituje, nenasazuje a neschvaluje.
+   **Nastavení `grok -p`:** nainstalujte Grok CLI, přihlaste se `grok login` a ověřte `grok whoami`. Jiná cesta:
+   `IZO_GROK=/cesta/ke/grok npm run pamatky`. Dashboard hledá `grok` i v `~/.local/bin` a `~/.grok/bin`.
+   Model u Groka: `grok-4.7` (výchozí), `grok-4.6` nebo `grok-4.5`. Fronta Grokovi vždy posílá stejné id s `[fast=false]` (Fast vypnutý, levnější tarif); v dashboardu zůstávají názvy bez příznaku. Headless Grok `--agent` nespustí, proto jdou pokyny
+   z `.claude/agents/modelar.md` do promptu a `--rules`. Grok běží s `--permission-mode bypassPermissions` a `--always-approve`:
+   headless běh se nemůže zeptat a jinak by zastavil i běžné příkazy jako `ls` a `node`.
+   Claude má dál jen náhled modelu a dohledání fotek.
+   Náhled modelu se renderuje v prohlížeči, který zahodí požadavky mimo tento počítač (i WebSockety a vyskakovací okna) a nemá service workery ani WebRTC. Výpis každého běhu je v `podklady-soukrome/pamatky/<slug>/beh.log`.
 7. **Do mapy** (`render_mapa.sh`): ze schválených udělá `pamatky/schvalene.json`, doplní vršky modelů pro obrys při
    najetí myší, připraví a vyrenderuje celé čtverce, kterých se schválené modely týkají (i sousedy přes šev), a obnoví
    dlaždice, náhled a klikací vrstvu. Nic nenasazuje. Jen vybrané čtverce: `CTVERCE="0,0 1,0" pamatky/render_mapa.sh`.

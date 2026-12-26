@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { Fronta, KROKY, popisUdalosti } from '../nastroje/pamatky_fronta.mjs';
+import { Fronta, KROKY, MODEL_VYCHOZI, modelGroka, popisUdalosti, prikazGroka, pokynyModelare } from '../nastroje/pamatky_fronta.mjs';
 
 assert.deepEqual(KROKY, ['zalozeni', 'podklady', 'model', 'nahled', 'snimky']);
 const novyKoren = () => {
@@ -17,11 +17,11 @@ function falesny(R, { model = 'ok', zaznam = [] } = {}) {
     const p = new EventEmitter(); p.stdout = new EventEmitter(); p.stderr = new EventEmitter();
     const cele = [cmd, ...args].join(' '); zaznam.push({ cmd, args, opt });
     const slug = args.find((a) => /^[a-z0-9-]+$/.test(a) && !a.startsWith('-')) ;
-    const jeModel = cmd.endsWith('claude');
+    const jeModel = args.includes('-p') && args.includes('--output-format');
     if (jeModel) { bezi++; max = Math.max(max, bezi); }
     p.kill = () => { setImmediate(() => p.emit('close', null, 'SIGTERM')); };
     setTimeout(() => {
-      if (jeModel && model === 'enoent') { bezi--; p.emit('error', Object.assign(new Error('spawn claude ENOENT'), { code: 'ENOENT' })); return; }
+      if (jeModel && model === 'enoent') { bezi--; p.emit('error', Object.assign(new Error(`spawn ${cmd} ENOENT`), { code: 'ENOENT' })); return; }
       if (jeModel && model === 'visi') return;                      // čeká na kill
       if (cele.includes('--novy')) { const s = args[args.indexOf('--novy') + 1]; fs.writeFileSync(path.join(R, `pamatky/${s}.json`), '{}'); p.stdout.emit('data', `${s} čtverec\n`); }
       if (cele.includes('podklady_md.py')) { fs.mkdirSync(path.join(R, `podklady-soukrome/pamatky/${slug}`), { recursive: true }); fs.writeFileSync(path.join(R, `podklady-soukrome/pamatky/${slug}/podklad.md`), '#'); }
@@ -146,4 +146,63 @@ const pol = (F, s) => F.stav().polozky.find((x) => x.slug === s);
 }
 assert.equal(popisUdalosti({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Read', input: { file_path: '/x/podklad.md' } }] } }), 'čte podklad.md');
 assert.equal(popisUdalosti({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command: 'node pamatky/nahled.mjs a --sam' } }] } }), 'spouští náhled');
+assert.equal(popisUdalosti({ type: 'tool_call', subtype: 'started', tool_call: { readToolCall: { args: { path: '/x/podklad.md' } } } }), 'čte podklad.md');
+assert.equal(popisUdalosti({ type: 'tool_call', subtype: 'started', tool_call: { shellToolCall: { args: { command: 'node pamatky/nahled.mjs a --sam' } } } }), 'spouští náhled');
+assert.equal(popisUdalosti({ type: 'tool_call', subtype: 'started', tool_call: { function: { name: 'glob', arguments: '{"glob_pattern":"*.js"}' } } }), 'hledá v souborech');
+assert.equal(popisUdalosti({ type: 'tool_call', subtype: 'completed', tool_call: { readToolCall: { args: { path: '/x/podklad.md' } } } }), null);
 assert.equal(popisUdalosti({ type: 'system' }), null);
+assert.equal(prikazGroka({ IZO_GROK: '/tmp/custom-grok', PATH: '' }), '/tmp/custom-grok');
+assert.match(pokynyModelare('/tmp/neni-koren'), /Jsi modelář/);
+{
+  const R = novyKoren();
+  fs.mkdirSync(path.join(R, '.claude/agents'), { recursive: true });
+  fs.writeFileSync(path.join(R, '.claude/agents/modelar.md'), '---\nname: modelar\n---\n\nJsi modelář vlastních modelů památek.\n');
+  assert.equal(pokynyModelare(R), 'Jsi modelář vlastních modelů památek.');
+}
+// Grok: UI drží grok-4.7 / 4.6 / 4.5, příkaz vždy s [fast=false]; plná práva, bez --agent / sonnet
+{
+  const R = novyKoren(), z = [], F = new Fronta({ root: R, spawn: falesny(R, { zaznam: z }), grok: 'grok' });
+  const arg = (x, k) => (x.args.includes(k) ? x.args[x.args.indexOf(k) + 1] : null);
+  const modelCmd = (xs) => xs.find((x) => x.args.includes('-p') && x.args.includes('--output-format'));
+  assert.equal(F.nastavNastroj('gpt'), false);
+  assert.equal(F.nastavNastroj('grok'), true);
+  assert.equal(F.stav().nastroj, 'grok');
+  assert.equal(F.stav().model, 'grok-4.7');
+  assert.equal(MODEL_VYCHOZI.grok, 'grok-4.7');
+  assert.equal(modelGroka('grok-4.7'), 'grok-4.7[fast=false]');
+  assert.equal(modelGroka('grok-4.6'), 'grok-4.6[fast=false]');
+  assert.equal(modelGroka('grok-4.5'), 'grok-4.5[fast=false]');
+  assert.equal(F.nastavModel('sonnet'), false);
+  assert.equal(F.nastavModel('grok-4.7[fast=false]'), false, 'příznak patří jen do příkazu, ne do volby v UI');
+  assert.equal(F.nastavModel('grok-4.6'), true);
+  await F.pridej({ slug: 'g' }); F.spust(); await dokud(() => pol(F, 'g').stav === 'hotovo');
+  const m = modelCmd(z);
+  assert.equal(m.cmd, 'grok');
+  assert.equal(arg(m, '--model'), 'grok-4.6[fast=false]');
+  assert.equal(arg(m, '--permission-mode'), 'bypassPermissions');
+  assert.equal(arg(m, '--output-format'), 'stream-json');
+  assert.equal(arg(m, '--setting-sources'), null);
+  assert.ok(!m.args.includes('--verbose'));
+  assert.ok(!m.args.includes('--agent'));
+  assert.ok(m.args.includes('--always-approve'), 'headless Grok se nemůže zeptat');
+  assert.ok(!m.args.includes('--allow'), 'plná práva nemají úzký allow list');
+  assert.ok(!m.args.includes('--deny'), 'deny by i při always-approve dál blokoval příkazy');
+  assert.ok(!m.args.includes('--disable-web-search'), 'Grok smí web');
+  assert.ok(m.args[m.args.indexOf('-p') + 1].includes('Jsi modelář'));
+  assert.ok(String(arg(m, '--rules') || '').includes('Jsi modelář'));
+  const n = z.length; F.nastavModel('grok-4.5'); F.zarad('g', 'užší věž'); await dokud(() => pol(F, 'g').stav === 'hotovo' && z.length > n);
+  assert.equal(arg(modelCmd(z.slice(n)), '--model'), 'grok-4.5[fast=false]');
+  F.nastavModel('grok-4.7');
+  const n7 = z.length; F.zarad('g', 'vyšší věž'); await dokud(() => pol(F, 'g').stav === 'hotovo' && z.length > n7);
+  assert.equal(arg(modelCmd(z.slice(n7)), '--model'), 'grok-4.7[fast=false]');
+  const F2 = new Fronta({ root: R, spawn: falesny(R) });
+  assert.equal(F2.stav().nastroj, 'grok'); assert.equal(F2.stav().model, 'grok-4.7');
+  assert.equal(F2.nastavNastroj('claude'), true);
+  assert.equal(F2.stav().model, '', 'po přepnutí na Clauda se model vrátí na výchozí');
+}
+{
+  const R = novyKoren(), F = new Fronta({ root: R, spawn: falesny(R, { model: 'enoent' }), grok: 'grok' });
+  F.nastavNastroj('grok');
+  await F.pridej({ slug: 'a' }); F.spust(); await dokud(() => pol(F, 'a').stav === 'chyba');
+  assert.match(pol(F, 'a').chyba, /grok není nainstalovaný/);
+}

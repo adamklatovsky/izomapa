@@ -102,9 +102,11 @@
     <span style="flex:1"></span>
     <span class="msg px" id="prubeh"></span>
     <button class="btn" id="napoveda-btn" type="button">? Jak to funguje</button>
-    <select class="btn" id="model" aria-label="Model modeláře" title="Model, na kterém modelář (claude -p) poběží; platí pro další spuštěné stavby">
+    <select class="btn" id="nastroj" aria-label="Nástroj modeláře" title="Claude nebo Grok; platí pro další spuštěné stavby">
+      <option value="claude">nástroj: Claude</option><option value="grok">nástroj: Grok</option></select>
+    <select class="btn" id="model" aria-label="Model modeláře" title="Model, na kterém modelář poběží; platí pro další spuštěné stavby">
       <option value="">model: výchozí</option><option value="sonnet">model: Sonnet</option><option value="opus">model: Opus</option><option value="haiku">model: Haiku</option></select>
-    <button class="btn" id="fronta-btn" title="Fronta spouští modeláře (claude -p) a spotřebuje limit předplatného">▶ Spustit frontu</button></div>
+    <button class="btn" id="fronta-btn" title="Fronta spouští modeláře (claude -p nebo grok -p) a spotřebuje limit předplatného">▶ Spustit frontu</button></div>
   <div class="msg err" id="claude-varovani"></div>
   <div class="row tiles" id="tiles"></div>
   <form class="row" id="pridat" autocomplete="off">
@@ -131,18 +133,28 @@
     <li><b>Schválit:</b> v sekci Ke schválení porovnej před a po (táhni, šipky, mezerník přepne) a otoč si model ze všech stran (◀ ▶ nebo tažení). <i>Předělat</i> s komentářem pošle stavbu modeláři znovu, komentář dostane do zadání.</li>
     <li><b>Do mapy:</b> schválené dostane do dlaždic <code>pamatky/render_mapa.sh</code> (dashboard nerenderuje ani nenasazuje).</li>
   </ol>
+  <h2>Nástroj modeláře</h2>
+  <p>Vpravo nahoře vyber <b>Claude</b> nebo <b>Grok</b>. Změna platí pro stavby, které se teprve spustí. Výchozí po startu je Claude.</p>
   <h2>Nastavení claude -p</h2>
   <p>Krok Model spouští Claude Code bez okna (<code>claude -p</code>) s rolí <code>modelar</code> z <code>.claude/agents/</code>. Stav na tomto počítači: <b id="claude-stav">zjišťuji…</b></p>
   <ol>
     <li>Nainstaluj Claude Code: <code>curl -fsSL https://claude.ai/install.sh | bash</code> (Windows: <code>irm https://claude.ai/install.ps1 | iex</code> v PowerShellu), nebo <code>npm install -g @anthropic-ai/claude-code</code>. Návod: <a href="https://code.claude.com/docs/en/setup" target="_blank" rel="noopener">code.claude.com/docs/en/setup</a>, kontrola <code>claude doctor</code>.</li>
     <li>Přihlas se jednou v terminálu: <code>claude auth login</code> (předplatné Pro/Max, nebo API klíč). Ověření: <code>claude auth status</code>.</li>
     <li>Když <code>claude</code> není v PATH serveru, spusť dashboard s cestou: <code>IZO_CLAUDE=/cesta/ke/claude npm run pamatky</code>.</li>
-    <li>Model vyber vpravo nahoře: <b>výchozí</b> = model, který máš nastavený v <code>claude</code> (u Max obvykle Opus), <b>Opus</b> dělá nejpečlivější modely, <b>Sonnet</b> šetří limit a na menší stavby obvykle stačí, <b>Haiku</b> je nejlevnější a na modely spíš slabý. Změna platí pro stavby, které se teprve spustí.</li>
+    <li>U Clauda vyber model: <b>výchozí</b> = model, který máš nastavený v <code>claude</code> (u Max obvykle Opus), <b>Opus</b> dělá nejpečlivější modely, <b>Sonnet</b> šetří limit a na menší stavby obvykle stačí, <b>Haiku</b> je nejlevnější a na modely spíš slabý. Změna platí pro stavby, které se teprve spustí.</li>
+  </ol>
+  <h2>Nastavení grok -p</h2>
+  <p>Krok Model spouští Grok CLI bez okna (<code>grok -p</code>, jinak <code>agent -p</code>). Pokyny modeláře z <code>.claude/agents/modelar.md</code> jdou do promptu a <code>--rules</code>, protože tento Grok CLI <code>--agent</code> v headless režimu nespustí. Stav na tomto počítači: <b id="grok-stav">zjišťuji…</b></p>
+  <ol>
+    <li>Nainstaluj Grok CLI: <code>curl -fsSL https://x.ai/cli/unified/install.sh | bash</code> (Windows: <code>irm https://x.ai/cli/unified/install.ps1 | iex</code> v PowerShellu). Návod: <a href="https://docs.grok.com/build/overview" target="_blank" rel="noopener">docs.grok.com/build/overview</a>.</li>
+    <li>Přihlas se jednou v terminálu: <code>grok login</code>. Ověření: <code>grok whoami</code>.</li>
+    <li>Když <code>grok</code> není v PATH serveru, spusť dashboard s cestou: <code>IZO_GROK=/cesta/ke/grok npm run pamatky</code>. Dashboard hledá <code>grok</code> i v <code>~/.local/bin</code> a <code>~/.grok/bin</code>.</li>
+    <li>U Groka vyber model: <b>grok-4.7</b> (výchozí), <b>grok-4.6</b> nebo <b>grok-4.5</b>. Fronta vždy běží s vypnutým Fast (<code>[fast=false]</code>), v nabídce to není vidět.</li>
     <li>Víc modelářů naráz: <code>IZO_MODELARU=2 npm run pamatky</code> (nejvýš 3; víc spotřebuje limit rychleji).</li>
   </ol>
   <h2>Co modelář smí</h2>
   <ul>
-    <li>Číst repo a měnit jen <code>pamatky/&lt;slug&gt;.js</code> a své podklady v <code>podklady-soukrome/pamatky/&lt;slug&gt;/</code>; z příkazů jen náhled modelu a dohledání fotek. Ostatní se zamítne bez ptaní.</li>
+    <li>Číst repo a měnit jen <code>pamatky/&lt;slug&gt;.js</code> a své podklady v <code>podklady-soukrome/pamatky/&lt;slug&gt;/</code>. Claude smí z příkazů jen náhled modelu a dohledání fotek. Grok má plná práva (<code>--permission-mode bypassPermissions</code>, <code>--always-approve</code>): headless běh se nemůže zeptat a jinak by zastavil i běžné příkazy jako <code>ls</code> a <code>node</code>.</li>
     <li>Necommituje, nepushuje, nenasazuje, nemaže a nikdy neschvaluje: rozhodnutí zapisuje jen tvůj klik.</li>
     <li>Velká stavba spotřebuje znatelnou část limitu předplatného, proto se fronta sama nerozjede.</li>
   </ul>
@@ -318,7 +330,14 @@ function lista() {
   }
   const F = S.fronta, P = F.polozky || [], hot = P.filter((x) => x.stav === 'hotovo').length, akt = P.filter((x) => x.stav !== 'hotovo' && x.stav !== 'chyba').length;
   $('#prubeh').textContent = P.length ? `fronta: ${hot} z ${hot + akt} hotovo${F.bezi ? '' : ' · pozastaveno'}` : '';
-  if (document.activeElement !== $('#model')) $('#model').value = F.model || '';
+  if (document.activeElement !== $('#nastroj')) $('#nastroj').value = F.nastroj || 'claude';
+  const volby = (F.nastroj === 'grok')
+    ? [['grok-4.7', 'model: grok-4.7'], ['grok-4.6', 'model: grok-4.6'], ['grok-4.5', 'model: grok-4.5']]
+    : [['', 'model: výchozí'], ['sonnet', 'model: Sonnet'], ['opus', 'model: Opus'], ['haiku', 'model: Haiku']];
+  if (document.activeElement !== $('#model')) {
+    $('#model').innerHTML = volby.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+    $('#model').value = F.model || (F.nastroj === 'grok' ? 'grok-4.7' : '');
+  }
   const fb = $('#fronta-btn'); fb.textContent = F.bezi ? '⏸ Pozastavit frontu' : '▶ Spustit frontu'; fb.className = F.bezi ? 'btn' : 'btn go';
 }
 
@@ -334,20 +353,32 @@ async function obnov(vynutit) {
   }
 }
 
-// nápověda a kontrola claude (nainstalovaný, přihlášený)
-let CL = null;
-async function zkontrolujClaude() {
-  CL = await json('claude.json');
-  const t = !CL ? ['ko', 'nepodařilo se zjistit'] : !CL.nainstalovany ? ['ko', `příkaz „${CL.prikaz}“ nenalezen – nainstaluj Claude Code`]
-    : !CL.prihlaseny ? ['ko', 'nainstalovaný, ale nepřihlášený – spusť claude auth login'] : ['ok', `připraveno (${[CL.zpusob, CL.predplatne].filter(Boolean).join(', ') || 'přihlášeno'})`];
-  const el = $('#claude-stav'); el.className = t[0]; el.textContent = t[1];
-  $('#claude-varovani').innerHTML = t[0] === 'ko' ? `Fronta nevymodeluje nic: claude ${esc(t[1])}. <a href="#" id="claude-jak">Jak nastavit</a>` : '';
+// nápověda a kontrola claude / grok (nainstalovaný, přihlášený)
+let CL = null, GR = null;
+function popisStavu(S, chybi, login) {
+  return !S ? ['ko', 'nepodařilo se zjistit'] : !S.nainstalovany ? ['ko', `příkaz „${S.prikaz}“ nenalezen – ${chybi}`]
+    : !S.prihlaseny ? ['ko', `nainstalovaný, ale nepřihlášený – ${login}`] : ['ok', `připraveno (${[S.zpusob, S.predplatne].filter(Boolean).join(', ') || 'přihlášeno'})`];
+}
+function ukazVarovani() {
+  const n = S.fronta?.nastroj || $('#nastroj')?.value || 'claude';
+  const t = n === 'grok' ? popisStavu(GR, 'nainstaluj Grok CLI', 'spusť grok login') : popisStavu(CL, 'nainstaluj Claude Code', 'spusť claude auth login');
+  const jm = n === 'grok' ? 'grok' : 'claude';
+  $('#claude-varovani').innerHTML = (n === 'grok' ? GR : CL) && t[0] === 'ko' ? `Fronta nevymodeluje nic: ${jm} ${esc(t[1])}. <a href="#" id="claude-jak">Jak nastavit</a>` : '';
   $('#claude-jak')?.addEventListener('click', (ev) => { ev.preventDefault(); $('#napoveda').showModal(); });
 }
-$('#napoveda-btn').onclick = () => { $('#napoveda').showModal(); zkontrolujClaude(); };
+async function zkontrolujNastroje() {
+  [CL, GR] = await Promise.all([json('claude.json'), json('grok.json')]);
+  const tc = popisStavu(CL, 'nainstaluj Claude Code', 'spusť claude auth login');
+  const tg = popisStavu(GR, 'nainstaluj Grok CLI', 'spusť grok login');
+  const elc = $('#claude-stav'); if (elc) { elc.className = tc[0]; elc.textContent = tc[1]; }
+  const elg = $('#grok-stav'); if (elg) { elg.className = tg[0]; elg.textContent = tg[1]; }
+  ukazVarovani();
+}
+$('#napoveda-btn').onclick = () => { $('#napoveda').showModal(); zkontrolujNastroje(); };
 $('#napoveda-x').onclick = () => $('#napoveda').close();
 $('#napoveda').onclick = (ev) => { if (ev.target.id === 'napoveda') ev.target.close(); };
 
+$('#nastroj').onchange = async (e) => { await post('fronta', { akce: 'nastroj', nastroj: e.target.value }); await obnov(true); ukazVarovani(); };
 $('#model').onchange = async (e) => { await post('fronta', { akce: 'model', model: e.target.value }); obnov(); };
 $('#fronta-btn').onclick = async () => { await post('fronta', { akce: S.fronta.bezi ? 'pozastav' : 'spust' }); obnov(); };
 $('#hledat').oninput = (ev) => { hledat = ev.target.value; vykresli(); };
@@ -389,7 +420,7 @@ async function nactiVolby() {
   const n = await json('nastaveni.json');
   if (n?.mesto) { $('#mesto').textContent = `· ${n.mesto}`; document.title = `Památky · ${n.mesto}`; }
   if (n?.url) MAPA = n.url;
-  await obnov(true); nactiVolby(); zkontrolujClaude();
+  await obnov(true); nactiVolby(); zkontrolujNastroje();
   setInterval(() => { if (!document.hidden) obnov(); }, 3000);
 })();
 </script>
